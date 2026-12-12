@@ -14,6 +14,14 @@ const destinations = [
     icon: <><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></>,
   },
   {
+    label: 'Reminders', page: 'Reminders',
+    icon: <path d="M5 10a7 7 0 0 1 14 0v4l2 3H3l2-3zM10 20q2 3 4 0"/>,
+  },
+  {
+    label: 'Achievements', page: 'Achievements',
+    icon: <><circle cx="12" cy="9" r="6"/><path d="m8 14-2 8 6-3 6 3-2-8"/></>,
+  },
+  {
     label: 'Appearance', page: 'Appearance',
     icon: <><path d="M20.7 13a9 9 0 1 0-9 8c2 0 2.8-1.4 2-2.8-.9-1.5-.2-3 1.9-3h2.1c1.6 0 2.7-.8 3-2.2Z"/>
       <g fill="currentColor" stroke="none"><circle cx="7.5" cy="10" r="1.3"/><circle cx="11.7" cy="6.8" r="1.3"/><circle cx="16.5" cy="9" r="1.3"/></g></>,

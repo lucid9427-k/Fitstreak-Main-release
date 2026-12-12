@@ -1,1 +1,17 @@
-{"name":"fitstreak-judge-release","private":true,"version":"1.0.0","type":"module","scripts":{"dev":"vite","build":"vite build"},"dependencies":{"@vitejs/plugin-react":"^5.0.0","vite":"^6.0.0","react":"^19.0.0","react-dom":"^19.0.0"}}
+{
+  "name": "fitstreak-judge-release",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@vitejs/plugin-react": "^5.0.0",
+    "vite": "^6.0.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  }
+}

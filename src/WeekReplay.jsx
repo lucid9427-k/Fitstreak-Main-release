@@ -8,13 +8,8 @@ const sessions = [
   { date: dates[6], category: 'Sports', duration: 40 },
 ];
 
-export function calendarGap(start, end) {
-  const utcDay = key => {
-    const [year, month, day] = key.split('-').map(Number);
-    return Date.UTC(year, month - 1, day) / 86400000;
-  };
-  return utcDay(end) - utcDay(start);
-}
+import { calendarGap } from './milestones.js';
+export { calendarGap };
 
 export function ComebackChain({chain, activities, end, onAddDay}) {
   const [selected, select] = useState(null);
