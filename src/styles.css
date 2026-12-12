@@ -50,3 +50,15 @@ header>select{display:none}:root[data-scheme=blue][data-theme=dark]{--bg:#0E1116
 .day-log li small { display:block; }
 .day-log li span { white-space:nowrap; }
 .day-log button { margin-top:10px; min-height:44px; }
+
+.replay-dialog {
+  width: min(920px, calc(100% - 32px)); max-height: 86dvh; overflow: auto;
+  margin: auto; padding: clamp(12px, 2vw, 24px); box-sizing: border-box;
+  border: 1px solid var(--border); border-radius: 20px; background: var(--bg);
+  color: var(--text); overscroll-behavior: contain;
+}
+.replay-dialog::backdrop { background: rgb(8 11 18 / 58%); backdrop-filter: blur(6px); }
+body:has(.replay-dialog[open]) { overflow: hidden; }
+.replay-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.replay-heading button { min-height: 44px; }
+.replay-dialog .hero-top { display: none; }
