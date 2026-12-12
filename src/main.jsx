@@ -61,7 +61,6 @@ function readTimer() {
 }
 function ActivityTimer({onReview}) {
   const [timer,setTimer]=useState(readTimer);
-  const [showMinimumAlert, setShowMinimumAlert] = useState(false);
   useEffect(()=>{localStorage.setItem(TIMER_STORAGE_KEY,JSON.stringify(timer))},[timer]);
   useEffect(()=>{
     if(timer.status!=='running')return;
@@ -82,24 +81,18 @@ function ActivityTimer({onReview}) {
     const runningMs = timer.status === 'running' ? Math.max(0, Date.now() - timer.startedAt) : 0;
     const measuredMs = Math.min(MAX_TIMER_MS, timer.elapsedMs + runningMs);
     const minutes = Math.floor(measuredMs / 60_000);
+    setTimer({...timer, status: 'paused', elapsedMs: measuredMs, startedAt: null});
     if (minutes < MIN_ACTIVITY_MINUTES) {
-      setShowMinimumAlert(true);
+      window.alert(`Timer paused. Activities must last at least ${MIN_ACTIVITY_MINUTES} minutes to be logged. Select Resume to keep timing.`);
       return;
     }
-    setShowMinimumAlert(false);
-    const paused={...timer,status:'paused',elapsedMs:measuredMs,startedAt:null};
-    setTimer(paused);
     const clearTimer=()=>{const cleared=emptyTimer();localStorage.setItem(TIMER_STORAGE_KEY,JSON.stringify(cleared));setTimer(cleared)};
     onReview(timer.category,minutes,clearTimer);
   };
   function reset() {
-    setShowMinimumAlert(false);
     setTimer(emptyTimer());
   }
   return <article className="panel timer-panel"><span className="eyebrow">SESSION TIMER</span><h3>Track a session</h3><p className="muted">Finishing opens a review card. The activity is saved only after you confirm.</p><label className="timer-category">Activity<select value={timer.category} disabled={timer.status==='running'} onChange={event=>setTimer(current=>({...current,category:event.target.value}))}>{CATEGORIES.map(item=><option key={item}>{item}</option>)}</select></label><output className="timer-readout" aria-label={`Elapsed time ${displayTime}`} aria-live="off">{displayTime}</output><div className="timer-actions">{timer.status==='running'?<button type="button" className="secondary" onClick={pause}>Pause</button>:<button type="button" className="primary" onClick={start} disabled={timer.elapsedMs>=MAX_TIMER_MS}>{timer.status==='paused'?'Resume':'Start timer'}</button>}{timer.status!=='idle'&&<><button type="button" className="secondary" onClick={finish}>Review and log</button><button type="button" className="quiet" onClick={reset}>Reset</button></>}</div><p className="timer-hint" role="status">{timer.elapsedMs>=MAX_TIMER_MS?'Maximum 600-minute session reached. Review or reset the timer.':timer.status==='running'?'Timer running on this device.':timer.status==='paused'?'Timer paused and saved on this device.':'Choose an activity and start whenever you’re ready.'}</p>
-    {showMinimumAlert && elapsedMs < MIN_ACTIVITY_MINUTES * 60_000 && (
-      <p className="alert-line" role="alert"><strong>Smart alert</strong> — You can log this activity once you’ve completed at least {MIN_ACTIVITY_MINUTES} minutes.</p>
-    )}
   </article>;
 }
 function App() {
