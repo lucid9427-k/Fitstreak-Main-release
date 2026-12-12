@@ -1,6 +1,6 @@
-# FitStreak
+# Rytmo — One step at a time.
 
-FitStreak is a browser-based activity tracker for the Ignite AI Buildathon. It uses fictional sample entries and browser LocalStorage only. It has no accounts, backend, analytics, or runtime data services.
+Rytmo is a browser-based activity tracker built for the FitStreak challenge in the Ignite AI Buildathon. It uses fictional sample entries and browser LocalStorage only. It has no accounts, backend, analytics, or runtime data services.
 
 ## Features
 
@@ -25,4 +25,4 @@ Install Node.js, run `npm install`, then `npm run dev`. Create a production buil
 - Libraries: React, React DOM, Vite, and the Vite React plugin.
 - Fonts: system font stack; no remote font requests.
 
-List every tool and library you use or change before submitting. Only use made-up activity data in demos and screenshots. FitStreak is not medical advice.
+List every tool and library you use or change before submitting. Only use made-up activity data in demos and screenshots. Rytmo is not medical advice.
