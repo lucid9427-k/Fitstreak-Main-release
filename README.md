@@ -6,7 +6,7 @@ Rytmo is my browser-based activity tracker for the **FitStreak** challenge in th
 
 ## Try the demo
 
-Open **Appearance → Add sample data** to load four fictional sessions. With the default goal, Overview shows 130 of 150 minutes, 4 active days and 87% progress. Add a 20-minute session to reach the goal. Clear sample data removes only the built-in entries.
+On phones, tap **More** to find Appearance, Achievements and Reminders. Open **Appearance → Add sample data** to load four fictional sessions. With the default goal, Overview shows 130 of 150 minutes, 4 active days and 87% progress. Add a 20-minute session to reach the goal. Clear sample data removes only the built-in entries.
 
 Use made-up data only. This is an educational demo. All tips are general. Rytmo provides no medical advice.
 

@@ -85,7 +85,7 @@ export function Dashboard({cards, visible}) {
   }
 
   function track(p) {
-    const edge = window.innerWidth <= 620 ? 135 : 40;
+    const edge = window.innerWidth <= 620 ? 94 : 40;
     const offset = p.y < 40 ? -6 : p.y > window.innerHeight - edge ? 6 : 0;
     // Give quick drops near the screen edge time to land before scrolling.
     if (offset !== p.offset) {

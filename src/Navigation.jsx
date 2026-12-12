@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 const destinations = [
   {
@@ -29,17 +29,47 @@ const destinations = [
 ];
 
 export function Navigation({page, onNavigate}) {
+  const sheet = useRef(null);
+  const [mobile,setMobile] = useState(()=>window.matchMedia('(max-width:620px)').matches);
+  useEffect(()=>{
+    const query = window.matchMedia('(max-width:620px)');
+    const resize = () => setMobile(query.matches);
+    query.addEventListener('change',resize);
+    return () => query.removeEventListener('change',resize);
+  },[]);
+
+  function destination(item, index) {
+    const active = page === item.page;
+    const label = mobile ? (['Overview','Log','Goal'][index] || item.label) : item.label;
+    return <button key={item.page} type="button" className={active ? 'selected' : ''}
+      aria-current={active ? 'page' : undefined}
+      onClick={()=>{ sheet.current?.close(); onNavigate(item.page); }}>
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+        strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        {item.icon}
+      </svg>
+      <span>{label}</span>
+    </button>;
+  }
+
+  const more = destinations.slice(3);
   return <nav aria-label="Main navigation">
-    {destinations.map(item => {
-      const active = page === item.page;
-      return <button key={item.page} type="button" className={active ? 'selected' : ''}
-        aria-current={active ? 'page' : undefined} onClick={() => onNavigate(item.page)}>
-        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-          strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          {item.icon}
+    {(mobile ? destinations.slice(0,3) : destinations).map(destination)}
+    {mobile && <>
+      <button type="button" className={more.some(item=>item.page===page)?'selected':''}
+        aria-haspopup="dialog" onClick={()=>sheet.current.showModal()}>
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+          {[5,12,19].map(x=><circle key={x} cx={x} cy="12" r="2"/>)}
         </svg>
-        <span>{item.label}</span>
-      </button>;
-    })}
+        <span>More</span>
+      </button>
+      <dialog ref={sheet} className="more-sheet" aria-label="More pages"
+        onClick={e=>{if(e.target===e.currentTarget) sheet.current.close()}}>
+        <div>
+          <div className="more-title"><b>More</b><button type="button" aria-label="Close menu" onClick={()=>sheet.current.close()}>×</button></div>
+          {more.map(item=>destination(item))}
+        </div>
+      </dialog>
+    </>}
   </nav>;
 }
