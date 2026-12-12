@@ -9,6 +9,9 @@ FitStreak is a browser-based activity tracker for the Ignite AI Buildathon. It u
 - Search, filter by category, and filter by date range.
 - Set a weekly active-minute goal and view active minutes, active days, progress, a seven-day chart, and activity mix.
 - See changing data-based alerts, including a date-based inactivity alert.
+- Get a small, goal-based next step and open a prefilled activity form without saving automatically.
+- Earn local milestone badges for a first activity, active days, and reaching the weekly goal.
+- Time a session, pause or resume it, then review its summary in a pop-up card before saving; edit details in the validated activity form.
 - Responsive laptop and phone layouts; Light, Dark, and System themes.
 - Weekly recap summary.
 
