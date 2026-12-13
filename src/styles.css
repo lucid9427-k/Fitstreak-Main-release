@@ -278,6 +278,17 @@ button.mix-row{min-height:44px;margin:0;text-align:left;font-size:14px}
 button.mix-row b{font-size:13px}
 button:is(.mix-row,.bar-col):is(:hover,[aria-pressed=true]){background:var(--soft);outline:1px solid var(--accent)}
 .breakdown p{margin:6px 0}
+.cabinet{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin:15px 0}
+.cabinet div{display:grid;justify-items:center;background:var(--bg);border-radius:14px;padding:14px 0;gap:4px}
+.cabinet b{font-size:21px}.cabinet small,.run-rhythm small,.feedback small{font-size:13px;color:var(--muted);display:block}
+.next-medal small{display:block;margin:4px 0 10px}.next-medal .award-meter{display:block;background:var(--border)}
+svg.medal[data-tier=Bronze]{color:#de9061;--metal-shadow:#883f1f}
+svg.medal[data-tier=Silver]{color:#b9c7dc;--metal-shadow:#626e85}
+svg.medal[data-tier=Gold]{color:#f7bf40;--metal-shadow:#b47607}
+svg.medal[data-tier=Platinum]{color:#79d7ff;--metal-shadow:#2181c7}
+svg.medal[data-tier=Legendary]{color:#ae8bff;--metal-shadow:#24dbbf;animation:prism 5s linear infinite}
+@keyframes prism{to{filter:hue-rotate(360deg)}}
+.celebration-banner{animation-duration:2.4s}
 .feedback{padding:20px 0;border-top:1px solid var(--border);margin-top:20px}
 .feedback label{min-height:44px;margin:0;font-size:14px}.feedback input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
 .run-rhythm{margin-top:16px}.run-rhythm p{margin:7px 0;color:var(--muted)}
@@ -300,6 +311,10 @@ button:is(.mix-row,.bar-col):is(:hover,[aria-pressed=true]){background:var(--sof
   .quick-start button{flex:1;font-size:13px;padding:6px 8px}
   .timer-panel{scroll-margin-bottom:86px}
   .bars{gap:3px}
+}
+@media(prefers-reduced-motion:reduce){
+  .logo-intro{display:none}svg.medal[data-tier],.celebration-banner{animation:none}
+  .goal-name circle+circle,.hero-goal .progress i{transition:none}
 }
 
 @media(prefers-reduced-motion:no-preference) {

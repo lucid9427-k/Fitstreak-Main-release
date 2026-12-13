@@ -32,7 +32,7 @@ test('same-day PRs compare against the best valid prior entry within each activi
 test('weekly celebration fires on crossing the goal even with an older weekly badge', () => {
   const prior = [{id:1,date:date(0),category:'Yoga',duration:150}];
   const reached = [...prior,{id:2,date:date(19),category:'Yoga',duration:150}];
-  assert.deepEqual(newAwards(prior,reached,150,0,150),['Weekly goal reached!']);
+  assert.deepEqual(newAwards(prior,reached,150,0,150),['Weekly goal reached!','Comeback']);
   assert.deepEqual(newAwards(reached,reached,150,150,150),[]);
   assert.deepEqual(newAwards(reached,[...reached,{...reached[1],id:3}],150,150,300),[]);
 });

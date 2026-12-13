@@ -25,6 +25,7 @@ function fraction(badge) {
 }
 
 function progressText(badge) {
+  if (badge.title==='Comeback') return badge.earned?'Welcome back!':'Earned automatically when you return.';
   if (!badge.target) return badge.earned ? 'Personal best unlocked' : 'Set a baseline, then improve by at least 5%.';
   const value = badge.earned ? badge.current : Math.max(0, badge.target - badge.current);
   const unit = value === 1 && badge.unit === 'days' ? 'day' : value !== 1 && badge.unit === 'session' ? 'sessions' : badge.unit;
@@ -32,12 +33,16 @@ function progressText(badge) {
     (badge.earned ? (badge.group ? ' logged' : badge.target===1 ? ' logged' : ' in your best 7 days') : ' to go');
 }
 
-function Medal({earned}) {
-  return <svg className="medal" viewBox="0 0 40 44" width="38" height="42" aria-hidden="true">
+function Medal({earned,tier='Gold'}) {
+  const id=React.useId();
+  return <svg className="medal" data-tier={earned?tier:undefined} viewBox="0 0 40 44" width="38" height="42" aria-hidden="true">
+    <defs><linearGradient id={id} x2="1" y2="1">
+      <stop stopColor="currentColor"/><stop offset=".38" stopColor="white"/><stop offset=".58" stopColor="currentColor"/><stop offset="1" stopColor="var(--metal-shadow,currentColor)"/>
+    </linearGradient></defs>
     <path d="M6 2h10l10 15-8 5zM34 2H24L14 17l8 5z" fill="currentColor" opacity=".55"/>
-    <circle cx="20" cy="26" r="15" fill="var(--surface)" stroke="currentColor" strokeWidth="2"/>
+    <circle cx="20" cy="26" r="15" fill={earned ? "url(#"+id+")":"var(--surface)"} stroke="currentColor" strokeWidth="2"/>
     <circle cx="20" cy="26" r="12" fill="currentColor" opacity=".16"/>
-    {earned ? <path d="m20 17 2.6 5.5 6 .9-4.3 4.2 1 6-5.3-2.8-5.3 2.8 1-6-4.3-4.2 6-.9z" fill="currentColor"/>
+    {earned ? <path d="m20 17 2.6 5.5 6 .9-4.3 4.2 1 6-5.3-2.8-5.3 2.8 1-6-4.3-4.2 6-.9z" fill="#243044"/>
       : <path d="M16 25v-2a4 4 0 0 1 8 0v2m-10 0h12v8H14z" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"/>}
   </svg>;
 }
@@ -46,8 +51,8 @@ function Badge({badge}) {
   const [open,setOpen] = useState(false);
   return <button className={'achievement-button '+(badge.earned?'won':'pending')}
     aria-expanded={open} onClick={()=>setOpen(!open)}>
-    <Medal earned={badge.earned}/>
-    <span><b>{badge.title}</b><small>{badge.earned?'Earned':'To earn'}</small></span>
+    <Medal earned={badge.earned} tier={badge.tier}/>
+    <span><b>{badge.title}</b><small>{badge.tier} · {badge.earned?'Earned '+new Date(badge.date+'T12:00:00').toLocaleDateString('en',{day:'numeric',month:'short',year:'numeric'}):'To earn'}</small></span>
     <span className="badge-chevron" aria-hidden="true">⌄</span>
     {open && <span className="badge-info">
       <span>{badge.detail}</span>
@@ -86,12 +91,19 @@ export function MilestonePanel({activities,goal,popup}) {
   const count = earned + ' of ' + badges.length + ' earned';
   const dialog = useRef(null);
   const [open,setOpen] = useState(false);
-  if (!popup) return <article className="panel milestone-panel">
-    <div className="panel-head"><h2>Milestones</h2><span className="muted">{count}</span></div>
+  const next = badges.filter(b=>!b.earned && b.target).sort((a,b)=>fraction(b)-fraction(a))[0];
+  const cabinet = <>
+    <div className="cabinet">{['Bronze','Silver','Gold','Platinum','Legendary'].map(tier=>
+      <div key={tier}><Medal earned tier={tier}/><b>{badges.filter(b=>b.tier===tier&&b.earned).length}</b><small>{tier}</small></div>)}</div>
+    {next && <div className="next-medal"><b>Up next · {next.title}</b><small>{progressText(next)}</small>
+      <span className="award-meter"><i style={{width:fraction(next)*100+'%'}}/></span></div>}
     <Collection badges={badges}/>
+  </>;
+  if (!popup) return <article className="panel milestone-panel">
+    <div className="panel-head"><h2>Trophy cabinet</h2><span className="muted">{count}</span></div>
+    {cabinet}
   </article>;
 
-  const next = badges.filter(b=>!b.earned && b.target).sort((a,b)=>fraction(b)-fraction(a))[0];
   return <article className="panel milestone-panel">
     <h3>Milestones</h3>
     <button className="milestone-launch" aria-haspopup="dialog" onClick={()=>{
@@ -114,10 +126,10 @@ export function MilestonePanel({activities,goal,popup}) {
       onClose={()=>setOpen(false)} onClick={e=>{if(e.target===e.currentTarget) dialog.current.close()}}>
       <div className="award-body">
         <div className="award-head">
-          <div><h2 id="award-heading">Milestones</h2><span className="muted">{count}</span></div>
+          <div><h2 id="award-heading">Trophy cabinet</h2><span className="muted">{count}</span></div>
           <button className="secondary" aria-label="Close milestones" onClick={()=>dialog.current.close()}>×</button>
         </div>
-        {open && <Collection badges={badges}/>}
+        {open && cabinet}
       </div>
     </dialog>
   </article>;
@@ -125,7 +137,7 @@ export function MilestonePanel({activities,goal,popup}) {
 
 export function Celebration({awards,onFinish}) {
   useEffect(()=>{
-    const timeout = setTimeout(()=>onFinish(null), 4200);
+    const timeout = setTimeout(()=>onFinish(null), 2400);
     return ()=>clearTimeout(timeout);
   },[awards,onFinish]);
 
