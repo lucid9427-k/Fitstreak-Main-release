@@ -42,3 +42,16 @@ test('one combined celebration for a new weekly goal and badges', () => {
   assert.deepEqual(newAwards([],log,150,0,150),['Weekly goal reached!','First move','Cycling · 10 km']);
   assert.deepEqual(newAwards([],log,200,0,150),['First move','Cycling · 10 km']);
 });
+
+test('swim distances accumulate and old excessive loads do not earn PRs',()=>{
+  const log = [
+    {id:4,date:date(3),category:'Plank',duration:3,weight:51},
+    {id:3,date:date(2),category:'Plank',duration:3,weight:20},
+    {id:2,date:date(1),category:'Swimming',duration:10,distance:0.5},
+    {id:1,date:date(0),category:'Swimming',duration:11,distance:0.5},
+  ];
+  const earned = badges(log);
+  assert.ok(earned.includes('Swimming · 1 km'));
+  assert.ok(earned.includes('Swimming PR · 2:00 min/100 m'));
+  assert.ok(!earned.some(title=>title.startsWith('Plank PR')));
+});

@@ -1,11 +1,7 @@
 import React, { useRef, useState } from 'react';
 
-const groups = {
-  Movement: ['Walking', 'Running', 'Cycling', 'Swimming', 'Yoga', 'Dancing'],
-  Strength: ['Strength', 'Weight training', 'Push-ups', 'Pull-ups', 'Squats', 'Plank'],
-  Sports: ['Cricket', 'Football', 'Basketball', 'Badminton', 'Tennis', 'Sports', 'Other'],
-};
-export const CATEGORIES = Object.values(groups).flat();
+import { groups, CATEGORIES } from './pace.js';
+export { CATEGORIES };
 
 export function recentActivities(entries) {
   const sorted = [...entries].reverse().sort((a,b) => b.date.localeCompare(a.date));

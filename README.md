@@ -38,12 +38,39 @@ Both views show the same fictional week.
 - Hold a six-dot handle to rearrange overview cards or tap it to move or reset them. Appearance offers two palettes with dark, light and system modes.
 - Time a session, pause or resume, then review it before saving. Reloading restores a paused timer. Optional hydration prompts appear every 20 active minutes.
 - Set inactivity reminders for 1–7 whole days, default 2. They appear on Overview when due, including on return after a break. There are no background notifications when the site is closed.
-- Optional distances use moving minutes to show average walking and running pace in min/km or cycling speed in km/h. Input limits are 18 km/h for walking and 30 km/h for running and cycling. Optional external load for a single lift or hold must be positive and at most 400 kg. These are demo input limits.
+- Optional distances and external loads are checked by activity. See the table below.
 - Earn milestones for cumulative distance, lifting time, distinct lifting days and consistency. A gain of at least 5% over the previous best speed or load in the same activity earns a personal record badge. Sample entries count until cleared.
+
+## Activity checks
+
+All sessions must last 2–600 whole minutes. Above the time shown, the app asks for confirmation. The speed and weight columns are hard input limits. These are demo settings for catching mistakes. They are not physical limits or training advice.
+
+| Activity | Maximum optional measurement | Confirm above (min) |
+| --- | --- | ---: |
+| Walking | 9 km/h | 240 |
+| Running | 20 km/h | 180 |
+| Cycling | 30 km/h | 300 |
+| Swimming | 5 km/h | 120 |
+| Yoga | Time only | 120 |
+| Dancing | Time only | 180 |
+| Strength, Weight training | 400 kg | 180 |
+| Push-ups, Pull-ups | 100 kg | 60 |
+| Squats | 300 kg | 90 |
+| Plank | 50 kg | 30 |
+| Cricket | 8 km/h | 480 |
+| Football | 12 km/h | 150 |
+| Basketball | 10 km/h | 120 |
+| Badminton | 8 km/h | 120 |
+| Tennis | 8 km/h | 180 |
+| Sports, Other | Time only | 240 |
+
+Enter distance in km. Swim pace uses minutes per 100 m. Walking and running use minutes per km. Other distance activities show km/h. For games use the player’s distance and time in play, excluding breaks. For lifting enter the external load for one rep or hold. Leave it blank for bodyweight exercises.
+
+The [2024 Compendium](https://pacompendium.com/) provides examples for [walking](https://pacompendium.com/walking/), [running](https://pacompendium.com/running/), [cycling](https://pacompendium.com/bicycling/) and [swimming](https://pacompendium.com/water-activities/). Match averages vary with the sport, position and time window. See [team sports](https://pmc.ncbi.nlm.nih.gov/articles/PMC5476778/), [badminton](https://pmc.ncbi.nlm.nih.gov/articles/PMC11897274/) and [basketball](https://doi.org/10.1080/17461391.2020.1838618). The exact thresholds are Rytmo design choices.
 
 ## Run and test
 
-Use Node.js 22.12 or newer and npm. From the repository root, run `npm ci`, then `npm run dev` and open the local address printed by Vite. Run `npm test` for the milestone and celebration tests and `npm run build` to produce the static site in `dist/`.
+Use Node.js 22.12 or newer and npm. From the repository root, run `npm ci`, then `npm run dev` and open the local address printed by Vite. Run `npm test` for the speed, milestone and celebration tests and `npm run build` to produce the static site in `dist/`.
 
 GitHub Actions tests and builds the main branch, then deploys to GitHub Pages under `/Fitstreak-Main-release/`. No application server, login, API keys, tracking services or remote fonts are required.
 

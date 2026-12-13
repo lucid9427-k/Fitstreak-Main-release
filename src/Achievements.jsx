@@ -6,7 +6,7 @@ export function Achievements({badges, records}) {
   return <div className="achievements">
     <article className="panel">
       <h2>Personal records</h2>
-      <p className="muted">Best average pace for walks and runs, and fastest average cycling speed.</p>
+      <p className="muted">Best pace for walks, runs and swims. Cycling and field or court sports use your average speed during the session.</p>
       {distanceActivities.map(name => {
         const best = records.get(name);
         return <div className="record" key={name}>

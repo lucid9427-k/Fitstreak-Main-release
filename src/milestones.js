@@ -9,13 +9,14 @@ export function calendarGap(start, end) {
 }
 
 const targets = {
+  Swimming: [1, 5, 10, 50, 100],
   Cycling: [10, 50, 100, 500, 1000, 2500, 5000],
   Running: [5, 10, 50, 100, 500, 1000],
   Walking: [5, 25, 50, 100, 500, 1000],
 };
 
 function extraBadges(entries) {
-  const km = {Walking:0, Running:0, Cycling:0};
+  const km = Object.fromEntries(Object.keys(targets).map(name => [name,0]));
   const liftingDates = new Set();
   let liftingMinutes = 0;
   const best = new Map();
@@ -24,14 +25,14 @@ function extraBadges(entries) {
   for (const entry of [...entries].reverse().sort((a,b)=>a.date.localeCompare(b.date))) {
     const {category, date, duration} = entry;
     const lift = hasWeight(entry);
-    if (lift && !validWeight(entry.weight)) continue;
+    if (lift && !validWeight(entry.weight, category)) continue;
     if (category === 'Weight training' || lift) {
       liftingDates.add(date);
       liftingMinutes += Number(duration);
     }
     if (!lift) {
       if (!hasDistance(entry) || distanceError(entry)) continue;
-      km[category] += Number(entry.distance);
+      if (Object.hasOwn(km, category)) km[category] += Number(entry.distance);
     }
     // Higher is better for both speed and load. Compare unrounded values.
     const value = lift ? Number(entry.weight) : entry.distance / duration;

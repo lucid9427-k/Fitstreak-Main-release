@@ -5,7 +5,7 @@ import './styles.css';
 import { newAwards } from './milestones.js';
 import { Achievements, MilestonePanel, Celebration } from './Achievements.jsx';
 import { distanceActivities, hasDistance, distanceError, pace, bestPaces,
-  liftingActivities, hasWeight, validWeight, maxWeight } from './pace.js';
+  liftingActivities, hasWeight, validWeight, weightLimits, speedLimits, usesPace, distanceHint, longSession } from './pace.js';
 import { Reminders, defaultReminders, reminderDue, useHydration } from './Reminders.jsx';
 import brandMark from './rytmo.svg';
 import { Navigation } from './Navigation.jsx';
@@ -168,9 +168,12 @@ function App() {
   function clearSampleData(){const sampleCount=data.activities.filter(a=>a.id.startsWith('sample-')).length;if(!sampleCount){setNotice('There are no sample activities to clear');setTimeout(()=>setNotice(''),2500);return}if(!window.confirm('Clear the sample activities? Your own entries will stay.'))return;setData(s=>({...s,activities:s.activities.filter(a=>!a.id.startsWith('sample-'))}));setNotice('Sample activities cleared');setTimeout(()=>setNotice(''),2500)}
   function saveActivity(event){event.preventDefault();const e={};const date=new Date(`${draft.date}T12:00:00`);if(!draft.date||Number.isNaN(date.getTime())||draft.date>todayKey())e.date='Enter a valid date that is today or earlier.';if(!/^\d+$/.test(String(draft.duration))||+draft.duration<MIN_ACTIVITY_MINUTES||+draft.duration>600)e.duration='Enter whole minutes from ' + MIN_ACTIVITY_MINUTES + ' to 600.';if(!Number.isInteger(+draft.energy)||+draft.energy<1||+draft.energy>5)e.energy='Choose a rating from 1 to 5.';if(!CATEGORIES.includes(draft.category))e.category='Choose an activity.';if(String(draft.note).trim().length>200)e.note='Keep notes under 200 characters.';
     if (distanceError(draft)) e.distance = distanceError(draft);
-    if (hasWeight(draft) && !validWeight(draft.weight)) e.weight = 'Check the weight in kilograms.';
+    if (hasWeight(draft) && !validWeight(draft.weight, draft.category)) e.weight = 'Check the weight in kilograms.';
     setErrors(e);
     if (Object.keys(e).length) return;
+    if (longSession(draft) && !window.confirm(
+      draft.category + ' · ' + draft.duration + ' minutes. This is a long session. Save it with this duration?'
+    )) return;
     const record={...draft,id:editing||crypto.randomUUID(),duration:+draft.duration,energy:+draft.energy,note:draft.note.trim()};
     if (hasDistance(draft)) record.distance = Number(draft.distance);
     else delete record.distance;
@@ -220,27 +223,28 @@ function App() {
     milestones: <MilestonePanel activities={data.activities} goal={data.goal} popup/>,
     timer: <ActivityTimer recent={recent} hydration={data.reminders.hydration} onReview={reviewTimedActivity}/>,
   }}/>
-  {page==='Add activity'&&<section className="panel form-panel"><span className="eyebrow">ACTIVITY LOG</span><h2>{editing?'Edit activity':'Add an activity'}</h2><p className="muted">A little movement is always worth recording.</p><form onSubmit={saveActivity} noValidate><div className="form-grid"><label>Date<input type="date" value={draft.date} max={todayKey()} onChange={e=>setDraft({...draft,date:e.target.value})}/>{errors.date&&<small className="error">{errors.date}</small>}</label><ActivityPicker value={draft.category} recent={recent} error={errors.category} onChange={category => setDraft({...draft, category, distance: "", weight: ""})}/><label>Duration <small>({MIN_ACTIVITY_MINUTES}–600 minutes)</small><input type="number" min={MIN_ACTIVITY_MINUTES} max="600" step="1" placeholder="e.g. 30" value={draft.duration} onChange={e=>setDraft({...draft,duration:e.target.value})}/>{errors.duration&&<small className="error">{errors.duration}</small>}</label><label>Energy after activity<select value={draft.energy} onChange={e=>setDraft({...draft,energy:e.target.value})}>{[1,2,3,4,5].map(x=><option key={x} value={x}>{x} — {['','Low','A little low','Okay','Good','Great'][x]}</option>)}</select>{errors.energy&&<small className="error">{errors.energy}</small>}</label>
+  {page==='Add activity'&&<section className="panel form-panel"><span className="eyebrow">ACTIVITY LOG</span><h2>{editing?'Edit activity':'Add an activity'}</h2><p className="muted">A little movement is always worth recording.</p><form onSubmit={saveActivity} noValidate><div className="form-grid"><label>Date<input type="date" value={draft.date} max={todayKey()} onChange={e=>setDraft({...draft,date:e.target.value})}/>{errors.date&&<small className="error">{errors.date}</small>}</label><ActivityPicker value={draft.category} recent={recent} error={errors.category} onChange={category => setDraft({...draft, category, distance: "", weight: ""})}/><label>Duration <small>({MIN_ACTIVITY_MINUTES}–600 minutes)</small><input type="number" min={MIN_ACTIVITY_MINUTES} max="600" step="1" placeholder="e.g. 30" value={draft.duration} onChange={e=>setDraft({...draft,duration:e.target.value})}/>{errors.duration&&<small className="error">{errors.duration}</small>}
+        {longSession(draft) && Number(draft.duration)<=600 && <small>Check the duration. You’ll be asked to confirm this long session.</small>}</label><label>Energy after activity<select value={draft.energy} onChange={e=>setDraft({...draft,energy:e.target.value})}>{[1,2,3,4,5].map(x=><option key={x} value={x}>{x} — {['','Low','A little low','Okay','Good','Great'][x]}</option>)}</select>{errors.energy&&<small className="error">{errors.energy}</small>}</label>
       {distanceActivities.includes(draft.category) && <label className="wide">Distance in km (optional)
         <input inputMode="decimal" placeholder="e.g. 3.5" value={draft.distance ?? ''}
           onChange={event => setDraft({...draft, distance:event.target.value})}/>
-        <small>Use the minutes spent moving, excluding breaks.</small>
+        <small>{distanceHint(draft.category)} Maximum average speed: {speedLimits[draft.category]} km/h.</small>
         {hasDistance(draft) && draft.duration && (distanceError(draft)
           ? <small className="error" role="alert">{distanceError(draft)}</small>
-          : <small>Average {draft.category === 'Cycling' ? 'speed' : 'pace'} · {pace(draft)}</small>)}
+          : <small>Average {usesPace(draft.category) ? 'pace' : 'speed'} · {pace(draft)}</small>)}
       </label>}
-      {liftingActivities.includes(draft.category) && <label className="wide">Heaviest single lift in kg (optional)
+      {liftingActivities.includes(draft.category) && <label className="wide">External weight in kg (optional)
         <input inputMode="decimal" placeholder="e.g. 12.5" value={draft.weight ?? ''}
           onChange={event => setDraft({...draft, weight:event.target.value})}/>
-        <small>Enter the external weight for one repetition or hold. Leave blank for bodyweight exercises.</small>
-        {hasWeight(draft) && !validWeight(draft.weight) &&
-          <small className="error" role="alert">Enter more than 0 and up to {maxWeight} kg for one lift.</small>}
+        <small>Enter the external weight for one repetition or hold. Leave blank for bodyweight exercises. Maximum: {weightLimits[draft.category]} kg.</small>
+        {hasWeight(draft) && !validWeight(draft.weight, draft.category) &&
+          <small className="error" role="alert">Enter more than 0 and up to {weightLimits[draft.category]} kg for this activity.</small>}
       </label>}
       <label className="wide">Note <small>(optional, up to 200 characters)</small><textarea maxLength="200" rows="3" placeholder="How did it feel?" value={draft.note} onChange={e=>setDraft({...draft,note:e.target.value})}/>{errors.note&&<small className="error">{errors.note}</small>}</label></div><div className="form-actions"><button type="button" className="secondary" onClick={()=>{setDraft(emptyDraft());setEditing(null);setErrors({});setPage(editing?"History":"Overview")}}>Cancel</button><button className="primary">{editing?'Save changes':'Save activity'}</button></div></form></section>}
   {page==='History'&&<section className="panel"><div className="panel-head"><div><span className="eyebrow">YOUR LOG</span><h2>Activity history</h2></div><span className="muted">{filtered.length} entries</span></div><div className="filters"><input aria-label="Search activity or note" placeholder="Search activity or note" value={query} onChange={e=>setQuery(e.target.value)}/><select aria-label="Filter by activity" value={category} onChange={e=>setCategory(e.target.value)}><option>All</option>{CATEGORIES.map(x=><option key={x}>{x}</option>)}</select><label>From<input type="date" value={from} onChange={e=>setFrom(e.target.value)}/></label><label>To<input type="date" value={to} onChange={e=>setTo(e.target.value)}/></label><button className="secondary" onClick={clearFilters}>Clear filters</button></div>{from&&to&&from>to&&<p className="error">The start date must be before the end date.</p>}<p className="muted">Filtered total: {filtered.reduce((sum,a)=>sum+a.duration,0)} minutes</p><div className="history-list">{filtered.map(a=><article className="history-item" key={a.id}><div className="activity-icon">{a.category.slice(0,1)}</div><div className="activity-info"><b>{a.category}</b>
-        {hasWeight(a) && <span>Heaviest lift · {a.weight} kg{!validWeight(a.weight) && ' (check weight)'}</span>}
+        {hasWeight(a) && <span>External weight · {a.weight} kg{!validWeight(a.weight, a.category) && ' (check weight)'}</span>}
         {hasDistance(a) && <span>{a.distance} km · {distanceError(a) ? 'Check distance or duration' : pace(a)}
-          {records.get(a.category)?.id === a.id && <strong className="pace-pr">{a.category === 'Cycling' ? 'Speed PR' : 'Pace PR'}</strong>}
+          {records.get(a.category)?.id === a.id && <strong className="pace-pr">{usesPace(a.category) ? 'Pace PR' : 'Speed PR'}</strong>}
         </span>}
         <span>{a.date} · {a.duration} min · Energy {a.energy}/5{a.note&&` · ${a.note}`}</span></div><button className="secondary" onClick={()=>editActivity(a)}>Edit</button><button className="quiet danger" onClick={()=>deleteActivity(a.id)}>Delete</button></article>)}{!filtered.length&&data.activities.length>0&&<p className="muted">No matching activities. Change or clear the filters.</p>}{!data.activities.length&&<div className="empty"><span>✳</span><h3>No activities yet</h3><p>When you log movement, it will show up here.</p><button className="primary" onClick={()=>addActivityForDay(day)}>Log your first activity</button></div>}</div></section>}
   {page==='Goal & settings'&&<section className="panel form-panel"><span className="eyebrow">YOUR TARGET</span><h2>Set a weekly goal</h2><p className="muted">Choose an active-minute goal for each rolling 7-day period.</p><form onSubmit={saveGoal}><label>Active minutes per week<input type="number" min="1" max="3000" step="1" value={goalText} onChange={e=>setGoalText(e.target.value)}/><small>Enter a whole number from 1 to 3,000.</small></label><div className="form-actions"><button className="primary">Save weekly goal</button></div></form><div className="privacy"><b>Privacy by design</b><p>Rytmo stores entries in this browser only. It has no accounts or server. Use sample data only; don’t enter real personal or health details.</p></div></section>}
