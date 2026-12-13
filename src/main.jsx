@@ -208,7 +208,7 @@ function App() {
   }
   function editActivity(a){setDraft({...a,duration:String(a.duration)});setEditing(a.id);setErrors({});setPage('Add activity');}
   function deleteActivity(id){if(!window.confirm('Delete this activity?'))return;setData(s=>({...s,activities:s.activities.filter(a=>a.id!==id)}));}
-  function saveGoal(e){e.preventDefault();if(!/^\d+$/.test(goalText)||+goalText<1||+goalText>3000){setNotice('Choose a whole number from 1 to 3,000.');return;}setData(s=>({...s,goal:+goalText}));setNotice('Weekly goal saved');setTimeout(()=>setNotice(''),2500);}
+  function saveGoal(e){e.preventDefault();if(!/^\d+$/.test(goalText)||+goalText<1||+goalText>3000){setNotice('Choose a whole number from 1 to 3,000.');setTimeout(()=>setNotice(''),2500);return;}setData(s=>({...s,goal:+goalText}));setNotice('Weekly goal saved');setTimeout(()=>setNotice(''),2500);}
   function beginTimedActivity(activityType,duration){const next=emptyDraft();setDraft({...next,category:activityType,duration:String(duration)});setErrors({});setEditing(null);setErrors({});setPage('Add activity')}
   function reviewTimedActivity(activityType,duration,clearTimer){const next={...emptyDraft(),category:activityType,duration:String(duration)};setDraft(next);setErrors({});setEditing(null);setReviewEntry({...next,clearTimer});}
   function editReviewedActivity(){reviewEntry?.clearTimer?.();setReviewEntry(null);setPage('Add activity')}
