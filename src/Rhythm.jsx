@@ -1,5 +1,5 @@
 import React, {useEffect, useMemo, useRef, useState} from 'react';
-import {hasDistance,distanceError,pace} from './pace.js';
+import {tempoHistory} from './tempo.js';
 
 export function preference(key) {
   try { return localStorage.getItem('rytmo-'+key)==='yes'; } catch { return false; }
@@ -53,17 +53,6 @@ export function FeedbackSettings(){
   </div>;
 }
 
-function runningHistory(entries) {
-  const runs=entries.filter(a=>a.category==='Running' && !a.id.startsWith('sample-') && hasDistance(a) && !distanceError(a))
-    .sort((a,b)=>b.date.localeCompare(a.date)).slice(0,10);
-  if(runs.length<5) return {count:runs.length,bpm:150};
-  const duration=runs.reduce((s,a)=>s+Number(a.duration),0);
-  const distance=runs.reduce((s,a)=>s+Number(a.distance),0);
-  // Creative tempo mapping: 6 min/km maps to 160 BPM. This does not measure cadence.
-  const bpm=Math.round(Math.max(120,Math.min(190,160+8*(6-duration/distance))));
-  return {count:runs.length,bpm,average:pace({category:'Running',duration,distance})};
-}
-
 function startLoop(ctx,settings) {
   const bus=ctx.createGain();
   bus.connect(ctx.destination);
@@ -89,8 +78,10 @@ function startLoop(ctx,settings) {
   return ()=>{clearInterval(id);bus.disconnect()};
 }
 
-export function RunningRhythm({entries,status}){
-  const history=useMemo(()=>runningHistory(entries),[entries]);
+export function SessionRhythm({entries,status,category}){
+  const history=useMemo(()=>tempoHistory(entries,category),[entries,category]);
+  const walking=category==='Walking';
+  const unit=walking?'walk':'run';
   const [manual,setManual]=useState(null),[volume,setVolume]=useState(35);
   const [play,setPlay]=useState(false),[error,setError]=useState('');
   const bpm=manual??history.bpm, settings=useRef({bpm,volume});
@@ -108,14 +99,14 @@ export function RunningRhythm({entries,status}){
     ctx.resume().then(()=>{setError('');setPlay(true)}).catch(()=>setError('Allow audio in your browser and try again.'));
   }
   return <div className="run-rhythm">
-    <b>Running rhythm</b>
-    <p>{history.average ? history.average+' across your last '+history.count+' runs. Suggested tempo: '+history.bpm+' BPM.' :
-      'Log '+(5-history.count)+' more '+(history.count===4?'run':'runs')+' with distance for a pace-based tempo. You can set the beat now.'}</p>
+    <b>{category} rhythm</b>
+    <p>{history.average ? history.average+(history.demo?' across ':' across your last ')+history.count+(history.demo?' sample ':' ')+unit+'s. Suggested tempo: '+history.bpm+' BPM.' :
+      'Log '+(5-history.count)+' more '+unit+(history.count===4?'':'s')+' with distance for a pace-based tempo. You can set the beat now.'}</p>
     <div className="tempo"><button className="secondary" disabled={bpm<=80} aria-label="Slower" onClick={()=>setManual(Math.max(80,bpm-5))}>−</button>
       <strong>{bpm} BPM</strong>
       <button className="secondary" disabled={bpm>=210} aria-label="Faster" onClick={()=>setManual(Math.min(210,bpm+5))}>+</button></div>
     <label>Volume <input type="range" min="0" max="100" value={volume} onChange={e=>setVolume(+e.target.value)}/></label>
-    <button className="secondary" onClick={toggle}>{play?'Stop beat':status==='running'?'Play beat':'Enable the beat for this run'}</button>
+    <button className="secondary" onClick={toggle}>{play?'Stop beat':status==='running'?'Play beat':'Enable the beat for this '+unit}</button>
     {manual!==null && <button className="quiet" onClick={()=>setManual(null)}>Reset tempo</button>}
     <small>{error || (play && status!=='running'?'The beat starts with the timer.':'The suggested tempo is an estimate. Adjust it to match your steps.')}</small>
   </div>;
