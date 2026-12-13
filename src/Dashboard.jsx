@@ -164,9 +164,9 @@ export function Dashboard({cards, visible}) {
           </svg>
         </button>
         {menu===id && <div className="tile-menu">
-          <small>Hold and drag to move</small>
-          <button disabled={!i} onClick={()=>move(id,order[i-1])}>Move earlier</button>
-          <button disabled={i===order.length-1} onClick={()=>move(id,order[i+1])}>Move later</button>
+          <small>Drag this card to reposition it</small>
+          <button disabled={!i} onClick={()=>move(id,order[i-1])}>Move back one position</button>
+          <button disabled={i===order.length-1} onClick={()=>move(id,order[i+1])}>Move forward one position</button>
           <button onClick={()=>commit(defaults,'Layout restored')}>Reset layout</button>
           <button onClick={()=>setMenu(null)}>Close</button>
         </div>}
