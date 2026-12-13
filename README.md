@@ -82,7 +82,7 @@ The [2024 Compendium](https://pacompendium.com/) provides examples for [walking]
 
 ## Run and test
 
-Use Node.js 20 or newer and npm. From the repository root, run `npm ci`, then `npm run dev` and open the local address printed by Vite. Run `npm test` for the speed, milestone and celebration tests and `npm run build` to produce the static site in `dist/`.
+Use npm with Node.js 22.12+ or 20.x (at least 20.19). From the repository root, run `npm ci`, then `npm run dev` and open the local address printed by Vite. Run `npm test` for the history, goal, speed, milestone and celebration tests and `npm run build` to produce the static site in `dist/`.
 
 GitHub Actions tests and builds the main branch, then deploys to GitHub Pages under `/Fitstreak-Main-release/`. No application server, login, API keys, tracking services or remote fonts are required.
 
