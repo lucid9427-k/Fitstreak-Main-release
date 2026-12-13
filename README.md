@@ -6,7 +6,7 @@ Rytmo is my browser-based activity tracker for the **FitStreak** challenge in th
 
 ## Try the demo
 
-On phones, tap **More** to find Appearance, Achievements and Reminders. Open **Appearance → Add sample data** to load four fictional sessions. With the default goal, Overview shows 130 of 150 minutes, 4 active days and 87% progress. Add a 20-minute session to reach the goal. Clear sample data removes only the built-in entries.
+On an empty Overview, choose **Add sample data**. On phones, tap **More** to find Appearance, Achievements and Reminders. Open **Appearance → Add sample data** to load four fictional sessions. With the default goal, Overview shows 130 of 150 minutes, 4 active days and 87% progress. Add a 20-minute session to reach the goal. Clear sample data removes only the built-in entries.
 
 Allow browser storage to keep entries after refreshing. If storage is blocked or full, Rytmo warns you that changes may be lost.
 
@@ -35,6 +35,10 @@ Both views show the same fictional week.
 - **Smart alerts.** One message responds to the time since the latest activity. Another calculates the remaining minutes and suggests a next step. The suggested session opens an editable form.
 
 ## Extras
+
+- Select a day or activity bar for the individual sessions. Overview compares consecutive seven-day windows and highlights the busiest day and returns after a break.
+- The trophy cabinet shows five tiers, the next target and the first qualifying date in the current activity history. The Platinum comeback medal marks a return after at least three full quiet days.
+- In Appearance, enable sound effects or vibration on supported devices. Both are off by default. Running rhythm is a separate control.
 
 - Select a day in the 14-day streak chain for its log. A comeback marker follows three or more quiet days. Replay sample shows a fictional week.
 - Hold a six-dot handle to rearrange overview cards or tap it to move or reset them. Appearance offers two palettes with dark, light and system modes.

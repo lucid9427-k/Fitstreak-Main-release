@@ -1,4 +1,5 @@
 import { todayKey, restoreActivities, goalPercent } from './history.js';
+import { ChartDetails, insights } from './Overview.jsx';
 import { Dashboard } from './Dashboard.jsx';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -44,15 +45,15 @@ function readSaved() {
     };
   } catch { return {reminders:defaultReminders,activities:[],goal:150,theme:{scheme:'blue',mode:'dark'}}; }
 }
-function OverviewHeading({onReplay,end=todayKey()}) {
+function OverviewHeading({onReplay,title,end=todayKey()}) {
   const start=shiftKey(end,-6); const label=k=>new Intl.DateTimeFormat('en',{weekday:'short',month:'short',day:'numeric'}).format(new Date(`${k}T12:00:00`));
-  return <div className="hero-top"><div><p className="eyebrow">YOUR MOVEMENT OVERVIEW</p><h2>Every minute <br/>counts.</h2><p>See how your last 7 days add up.</p><small>{label(start)} — {label(end)}</small></div><div className="hero-actions"><button className="secondary" onClick={onReplay}>Replay sample</button><button className="primary" onClick={()=>window.dispatchEvent(new Event('rytmo-add'))}>＋ Add activity</button></div></div>;
+  return <div className="hero-top"><div><p className="eyebrow">YOUR MOVEMENT OVERVIEW</p><h2>{title}</h2><p>See how your last 7 days add up.</p><small>{label(start)} — {label(end)}</small></div><div className="hero-actions"><button className="secondary" onClick={onReplay}>Replay sample</button><button className="primary" onClick={()=>window.dispatchEvent(new Event('rytmo-add'))}>＋ Add activity</button></div></div>;
 }
 function StreakHero({activities,goal,minutes,end=todayKey(),onAddDay}) {
   const chain=Array.from({length:14},(_,i)=>{const date=shiftKey(end,i-13);return {date,minutes:activities.filter(a=>a.date===date).reduce((n,a)=>n+a.duration,0)}});
   const active=new Set(activities.map(a=>a.date)); let streak=0; let offset=active.has(end)?0:1; while(active.has(shiftKey(end,-offset))){streak++;offset++;}
 
-  return <section className="streak-hero"><div className="chain-panel"><div className="chain-days"><div className="chain-heading"><b>♨ &nbsp;Recent rhythm</b><span>Last 14 days</span></div><ComebackChain chain={chain} activities={activities} end={end} onAddDay={onAddDay}/></div><div className="streak-number"><strong>{streak}</strong><b>day streak</b></div><div className="hero-goal"><div><span>Weekly goal</span><b>{Math.min(100,Math.round(minutes/goal*100))}%</b></div><div className="progress"><i style={{width:`${Math.min(100,minutes/goal*100)}%`}}/></div><small>{minutes} of {goal} minutes</small></div></div></section>;
+  return <section className="streak-hero"><div className="chain-panel"><div className="chain-days"><div className="chain-heading"><b>♨ &nbsp;Recent rhythm</b><span>Last 14 days</span></div><ComebackChain chain={chain} activities={activities} end={end} onAddDay={onAddDay}/></div><div className="streak-number"><strong>{streak}</strong><b>day streak</b></div><div className="hero-goal"><div><span className="goal-name"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="16"/><circle cx="20" cy="20" r="16" pathLength="100" strokeDasharray="100" strokeDashoffset={100-Math.min(100,minutes/goal*100)}/></svg>Weekly goal</span><b>{goalPercent(minutes,goal)}%</b></div><div className="progress"><i style={{width:`${Math.min(100,minutes/goal*100)}%`}}/></div><small>{minutes} of {goal} minutes</small></div></div></section>;
 }
 function weekEntries(entries,end=todayKey()) { const start=shiftKey(end,-6); return entries.filter(a=>a.date>=start&&a.date<=end); }
 
@@ -157,7 +158,7 @@ function ActivityTimer({onReview, hydration, recent}) {
   </article>;
 }
 function App() {
-  const [data,setData]=useState(readSaved), [page,setPage]=useState('Overview'), [draft,setDraft]=useState(emptyDraft), [editing,setEditing]=useState(null), [errors,setErrors]=useState({}), [query,setQuery]=useState(''), [category,setCategory]=useState('All'), [from,setFrom]=useState(''), [to,setTo]=useState(''), [goalText,setGoalText]=useState(String(readSaved().goal)), [notice,setNotice]=useState('');
+  const [intro]=useState(()=>!store.get('rytmo-intro'));
   useEffect(()=>{store.set('rytmo-intro','seen')},[]);
   const [data,setData]=useState(readSaved), [page,setPage]=useState('Overview'), [draft,setDraft]=useState(emptyDraft), [editing,setEditing]=useState(null), [errors,setErrors]=useState({}), [query,setQuery]=useState(''), [category,setCategory]=useState('All'), [from,setFrom]=useState(''), [to,setTo]=useState(''), [goalText,setGoalText]=useState(()=>String(data.goal)), [notice,setNotice]=useState('');
   const [awards,setAwards] = useState(null);
@@ -180,6 +181,7 @@ function App() {
   const recent = useMemo(() => recentActivities(data.activities), [data.activities]);
   const week=useMemo(()=>weekEntries(data.activities,day),[data.activities,day]);
   const minutes=week.reduce((sum,a)=>sum+a.duration,0),activeDays=new Set(week.map(a=>a.date)).size;
+  const story=useMemo(()=>insights(data.activities,day,minutes,data.goal),[data.activities,day,minutes,data.goal]);
   const suggestedMinutes=Math.min(30,Math.max(MIN_ACTIVITY_MINUTES,data.goal-minutes));
   const byCategory=Object.entries(week.reduce((acc,a)=>({...acc,[a.category]:(acc[a.category]||0)+a.duration}),{})).sort((a,b)=>b[1]-a[1]);
   const days=Array.from({length:7},(_,i)=>shiftKey(todayKey(),i-6));
@@ -236,15 +238,20 @@ function App() {
   {awards && <Celebration awards={awards} onFinish={setAwards}/>}
   {notice&&<div className="toast" role="status">{storageFailed && /saved|updated/.test(notice) ? "Changes applied in this tab only" : notice}</div>}
   <dialog ref={reviewDialogRef} className="review-dialog" aria-labelledby="review-title" aria-describedby="review-description" onCancel={event=>{event.preventDefault();discardReviewedActivity()}}>{reviewEntry&&<><span className="eyebrow">SESSION COMPLETE</span><h2 id="review-title">Review your activity</h2><p id="review-description" className="muted">Check this session before adding it to your activity history.</p><dl className="review-details"><div><dt>Activity</dt><dd>{reviewEntry.category}</dd></div><div><dt>Date</dt><dd>{new Intl.DateTimeFormat('en',{weekday:'short',month:'short',day:'numeric',year:'numeric'}).format(new Date(`${reviewEntry.date}T12:00:00`))}</dd></div><div><dt>Duration</dt><dd>{reviewEntry.duration} minutes</dd></div><div><dt>Energy after activity</dt><dd>3 / 5 <small>(Okay by default)</small></dd></div></dl><p className="review-note">Energy is set to Okay by default. Choose <b>Edit details</b> if you want to change it or add a note, distance or lifting weight where applicable.</p>{Object.keys(errors).length>0&&<p className="error" role="alert">Please edit the activity details to correct the highlighted fields.</p>}<div className="review-actions"><button type="button" className="quiet danger" onClick={discardReviewedActivity}>Discard session</button><button type="button" className="secondary" onClick={editReviewedActivity}>Edit details</button><button type="button" className="primary" onClick={saveActivity}>Save activity</button></div></>}</dialog>
-  {page==='Overview' && <OverviewHeading onReplay={()=>setReplayOpen(true)}/>}
+  {intro && <div className="logo-intro" aria-hidden="true"><img src={brandMark} alt=""/>Rytmo</div>}
+  {page==='Overview' && <OverviewHeading title={story.title} onReplay={()=>setReplayOpen(true)}/>}
   {replayOpen&&<WeekReplay Hero={StreakHero} weekEntries={weekEntries} getSmartAlerts={getSmartAlerts} onExit={()=>setReplayOpen(false)}/>}
+  {page==='Overview' && <div className="quick-start">
+    {!data.activities.length && <><b>New here?</b><span>Log a session or explore a fictional week.</span><button className="secondary" onClick={addSampleData}>Add sample data</button></>}
+    <button className="secondary" onClick={()=>{const target=document.querySelector('.timer-panel'); target.scrollIntoView({block:'center'});target.querySelector('select')?.focus({preventScroll:true})}}>Session timer & rhythm ↓</button>
+  </div>}
   <Dashboard visible={page==='Overview'} cards={{
     rhythm: <StreakHero onAddDay={addActivityForDay} activities={data.activities} goal={data.goal} minutes={minutes}/>,
     minutes: <div className="stats"><article><span>ACTIVE MINUTES</span><strong>{minutes}<small> min</small></strong><p>Rolling last 7 days</p></article></div>,
     days: <div className="stats"><article><span>ACTIVE DAYS</span><strong>{activeDays}<small> / 7</small></strong><p>Days you got moving</p></article></div>,
-    chart: <article className="panel chart-panel"><div className="panel-head"><div><span className="eyebrow">YOUR WEEK</span><h3>Minutes in motion</h3></div><span className="muted">Last 7 days</span></div><div className="bars">{days.map((day,index)=>{const n=dayMinutes[index];return <div className="bar-col" key={day}><b>{n||''}</b><div className="bar-track"><i style={{height:`${n/chartMax*100}%`}}/></div><span>{new Intl.DateTimeFormat('en',{weekday:'short'}).format(new Date(`${day}T12:00:00`))}</span></div>})}</div></article>,
-    mix: <article className="panel"><span className="eyebrow">ACTIVITY MIX</span><h3>Minutes by activity</h3>{byCategory.length?byCategory.map(([name,value])=><div className="mix-row" key={name}><span>{name}</span><div className="mix-track"><i style={{width:`${value/byCategory[0][1]*100}%`}}/></div><b>{value}m</b></div>):<p className="muted">Log an activity to see your mix.</p>}<p className="top-activity">Top activity <b>{byCategory[0]?.[0]||'—'}</b></p></article>,
-    alerts: <article className="panel"><h3>Your week so far</h3>{getSmartAlerts({activityCount:data.activities.length,since,minutes,goal:data.goal}).map((message,index)=><p className="alert-line" key={index}>{message}</p>)}{minutes<data.goal&&<button type="button" className="secondary alert-action" onClick={()=>beginTimedActivity('Walking',suggestedMinutes)}>Log {suggestedMinutes} minutes</button>}</article>,
+    chart: <ChartDetails type="daily" week={week} days={days} byCategory={byCategory} dayMinutes={dayMinutes} chartMax={chartMax}/>,
+    mix: <ChartDetails type="mix" week={week} days={days} byCategory={byCategory} dayMinutes={dayMinutes} chartMax={chartMax}/>,
+    alerts: <article className="panel"><h3>Your week so far</h3>{getSmartAlerts({activityCount:data.activities.length,since,minutes,goal:data.goal}).map((message,index)=><p className="alert-line" key={index}>{message}</p>)}{story.notes.map(note=><p key={note} className="pattern">{note}</p>)}{minutes<data.goal&&<button type="button" className="secondary alert-action" onClick={()=>beginTimedActivity('Walking',suggestedMinutes)}>Log {suggestedMinutes} minutes</button>}</article>,
     recap: <article className="panel recap"><span className="eyebrow">WEEKLY RECAP</span><h3>Your consistency</h3><strong>{activeDays}<small> active days this week</small></strong><p>{week.length} sessions logged · {minutes} total minutes</p></article>,
     milestones: <MilestonePanel activities={data.activities} goal={data.goal} popup/>,
     timer: <ActivityTimer recent={recent} hydration={data.reminders.hydration} onReview={reviewTimedActivity}/>,

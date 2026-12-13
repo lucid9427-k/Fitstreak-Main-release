@@ -259,3 +259,52 @@ body:has(.more-sheet[open]) { overflow:hidden; }
   aside { padding:5px 6px calc(5px + env(safe-area-inset-bottom)); z-index:6; }
   nav>button { min-width:0; min-height:52px; gap:4px; }
 }
+.logo-intro{position:fixed;inset:0;pointer-events:none;display:flex;gap:12px;align-items:center;justify-content:center;background:var(--bg);font-size:38px;font-weight:800;letter-spacing:-2px;z-index:80;animation:welcome-mark 1.15s both}
+.logo-intro img{width:60px;animation:medal-pop .62s both}
+@keyframes welcome-mark{0%{opacity:0;transform:translateY(10px)}25%,66%{opacity:1;transform:none}100%{opacity:0;visibility:hidden}}
+.quick-start,.tempo,.goal-name,.feedback label,.run-rhythm label{display:flex;align-items:center;gap:10px}
+.quick-start{flex-wrap:wrap;margin:0 0 16px;font-size:14px;color:var(--muted)}
+.quick-start button,.history-add,.tempo button,.run-rhythm button{min-height:44px}
+.quick-start button:last-child{margin-left:auto}
+.history-add{margin-bottom:16px}
+.pattern,.breakdown,.run-rhythm,.next-medal{background:var(--soft);border-radius:13px;padding:13px 16px;font-size:14px;line-height:1.5;margin:12px 0}
+.pattern{background:transparent;padding:0;color:var(--muted)}
+.goal-name svg{width:38px;transform:rotate(-90deg);fill:none;stroke:var(--border);stroke-width:4}
+.goal-name circle+circle{stroke:var(--accent);transition:stroke-dashoffset .55s ease}
+.hero-goal .progress i{transition:width .55s ease}
+.comeback i{box-shadow:0 0 14px color-mix(in srgb,var(--accent) 50%,transparent)}
+button.bar-col,button.mix-row{background:transparent;padding:0;border:0;border-radius:9px;width:100%;min-width:0}
+button.mix-row{min-height:44px;margin:0;text-align:left;font-size:14px}
+button.mix-row b{font-size:13px}
+button:is(.mix-row,.bar-col):is(:hover,[aria-pressed=true]){background:var(--soft);outline:1px solid var(--accent)}
+.breakdown p{margin:6px 0}
+@media(max-width:620px){
+  main{font-size:15px;line-height:1.48}
+  main h1{font-size:28px;letter-spacing:-.04em}
+  main h2{font-size:24px}main .hero-top h2{font-size:clamp(27px,8vw,36px);line-height:1.1}
+  main h3{font-size:20px;letter-spacing:-.025em}
+  main .eyebrow,.tile .stats article>span{font-size:12px}
+  main .muted,.tile .alert-line,.timer-hint,.activity-info span{font-size:14px}
+  main input,main select,main textarea{font-size:16px}
+  .goal-name{gap:4px;font-size:13px}.goal-name svg{width:24px}
+  .tile .hero-goal>div:first-child{gap:2px}
+  .cabinet{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .cabinet small{font-size:12px}.quick-start{margin-bottom:10px;gap:6px}
+  .quick-start button{flex:1;font-size:13px;padding:6px 8px}
+  .timer-panel{scroll-margin-bottom:86px}
+  .bars{gap:3px}
+}
+
+@media(prefers-reduced-motion:no-preference) {
+  .goal-name circle+circle { animation:draw-goal .6s ease-out; }
+  @keyframes draw-goal { from { stroke-dashoffset:100 } }
+}
+@media(min-width:1001px) {
+  .hero-top:has(+ .quick-start) { padding-bottom:12px; }
+  .quick-start { margin-bottom:10px; }
+}
+@media(max-width:620px) {
+  .tile .goal-name { white-space:nowrap; }
+  .tile .hero-goal>div:first-child { flex-wrap:wrap; }
+  .quick-start b { width:100%; }
+}
