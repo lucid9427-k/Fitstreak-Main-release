@@ -4,7 +4,7 @@ import { groups, CATEGORIES } from './pace.js';
 export { CATEGORIES };
 
 export function recentActivities(entries) {
-  const sorted = [...entries].reverse().sort((a,b) => b.date.localeCompare(a.date));
+  const sorted = [...entries].sort((a,b) => b.date.localeCompare(a.date));
   const names = sorted.map(entry => entry.category).filter(name => CATEGORIES.includes(name) && name !== 'Other');
   return [...new Set(names)].slice(0, 4);
 }
