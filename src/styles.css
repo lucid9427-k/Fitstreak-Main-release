@@ -278,6 +278,13 @@ button.mix-row{min-height:44px;margin:0;text-align:left;font-size:14px}
 button.mix-row b{font-size:13px}
 button:is(.mix-row,.bar-col):is(:hover,[aria-pressed=true]){background:var(--soft);outline:1px solid var(--accent)}
 .breakdown p{margin:6px 0}
+.feedback{padding:20px 0;border-top:1px solid var(--border);margin-top:20px}
+.feedback label{min-height:44px;margin:0;font-size:14px}.feedback input[type=checkbox]{width:20px;height:20px;accent-color:var(--accent)}
+.run-rhythm{margin-top:16px}.run-rhythm p{margin:7px 0;color:var(--muted)}
+.tempo{justify-content:space-between;margin:12px 0}.tempo strong{font-size:22px;font-variant-numeric:tabular-nums}
+.tempo button{min-width:44px;font-size:21px;padding:4px}
+.run-rhythm label{margin:8px 0}.run-rhythm input[type=range]{min-width:0;flex:1;accent-color:var(--accent);padding:0}
+.run-rhythm small{margin-top:9px}
 @media(max-width:620px){
   main{font-size:15px;line-height:1.48}
   main h1{font-size:28px;letter-spacing:-.04em}

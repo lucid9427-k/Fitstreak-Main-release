@@ -34,6 +34,12 @@ Both views show the same fictional week.
 - **Weekly goal.** Set a target in active minutes. The dashboard counts today and the previous six local calendar days. It shows total minutes, unique active days, progress, daily minutes and a breakdown by activity.
 - **Smart alerts.** One message responds to the time since the latest activity. Another calculates the remaining minutes and suggests a next step. The suggested session opens an editable form.
 
+## Running rhythm
+
+Open **Overview → Session timer & rhythm** and choose **Running**. Enable the beat before starting or tap **Play beat** while timing. The beat, bass and melody are generated locally with the Web Audio API. Adjust volume and use − or + for 5 BPM steps from 80 to 210. Pausing the timer pauses the beat. Keep the page in the foreground for reliable playback.
+
+After five runs with valid distance, Rytmo uses the latest ten qualifying runs or all available if fewer. Built-in samples are excluded. Average pace is total minutes divided by total kilometres. The starting tempo is 160 BPM at 6 min/km, increasing by 8 BPM for each minute per km faster, rounded and limited to 120–190 BPM. This estimates a tempo from pace. It does not measure step cadence. Before five runs, the default is 150 BPM.
+
 ## Extras
 
 - Select a day or activity bar for the individual sessions. Overview compares consecutive seven-day windows and highlights the busiest day and returns after a break.
