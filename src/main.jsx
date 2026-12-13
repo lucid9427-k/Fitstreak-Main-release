@@ -1,3 +1,4 @@
+import { todayKey, restoreActivities, goalPercent } from './history.js';
 import { Dashboard } from './Dashboard.jsx';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -17,13 +18,10 @@ const STORAGE_KEY = 'fitstreak-judge-v1';
 // Storage can be blocked or full (private modes, strict settings). Never let that break the app.
 const store = {
   get: key => { try { return localStorage.getItem(key); } catch { return null; } },
-  set: (key, value) => { try { localStorage.setItem(key, value); } catch { /* keep working without saving */ } },
+  set: (key, value) => { try { localStorage.setItem(key, value); return true; } catch { return false; } },
 };
 // crypto.randomUUID only exists on secure (https or localhost) pages.
 const newId = () => globalThis.crypto?.randomUUID ? globalThis.crypto.randomUUID() : 'id-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
-// Ignore saved entries that are missing the fields the app relies on.
-const validEntry = a => a && typeof a === 'object' && typeof a.id === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(a.date) && typeof a.category === 'string' && Number.isFinite(a.duration);
-const todayKey = (date = new Date()) => `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
 const shiftKey = (key, amount) => { const [y,m,d]=key.split('-').map(Number); const date=new Date(y,m-1,d); date.setDate(date.getDate()+amount); return todayKey(date); };
 const emptyDraft = () => ({date:todayKey(),category:'Walking',duration:'',energy:'3',note:''});
 
@@ -31,7 +29,19 @@ function readSaved() {
   try {
     const value = JSON.parse(store.get(STORAGE_KEY) || '{}');
     const legacyMode=['light','dark','system'].includes(value.theme)?value.theme:'dark';
-    return {reminders:{...defaultReminders,...value.reminders},activities:Array.isArray(value.activities)?value.activities.filter(validEntry):[], goal:Number.isInteger(value.goal)&&value.goal>0?value.goal:150, theme:{scheme:value.theme?.scheme==='amber'?'amber':'blue',mode:value.theme?.mode||legacyMode}};
+    const days=value.reminders?.days;
+    const reminders={
+      days:Number.isInteger(days)&&days>=1&&days<=7?days:defaultReminders.days,
+      enabled:value.reminders?.enabled!==false,
+      hydration:value.reminders?.hydration!==false
+    };
+    return {
+      reminders,
+      activities:Array.isArray(value.activities)?restoreActivities(value.activities):[],
+      goal:Number.isInteger(value.goal)&&value.goal>0&&value.goal<=3000?value.goal:150,
+      theme:{scheme:value.theme?.scheme==='amber'?'amber':'blue',
+        mode:['light','dark','system'].includes(value.theme?.mode)?value.theme.mode:legacyMode}
+    };
   } catch { return {reminders:defaultReminders,activities:[],goal:150,theme:{scheme:'blue',mode:'dark'}}; }
 }
 function OverviewHeading({onReplay,end=todayKey()}) {
@@ -148,13 +158,22 @@ function ActivityTimer({onReview, hydration, recent}) {
 }
 function App() {
   const [data,setData]=useState(readSaved), [page,setPage]=useState('Overview'), [draft,setDraft]=useState(emptyDraft), [editing,setEditing]=useState(null), [errors,setErrors]=useState({}), [query,setQuery]=useState(''), [category,setCategory]=useState('All'), [from,setFrom]=useState(''), [to,setTo]=useState(''), [goalText,setGoalText]=useState(String(readSaved().goal)), [notice,setNotice]=useState('');
+  useEffect(()=>{store.set('rytmo-intro','seen')},[]);
+  const [data,setData]=useState(readSaved), [page,setPage]=useState('Overview'), [draft,setDraft]=useState(emptyDraft), [editing,setEditing]=useState(null), [errors,setErrors]=useState({}), [query,setQuery]=useState(''), [category,setCategory]=useState('All'), [from,setFrom]=useState(''), [to,setTo]=useState(''), [goalText,setGoalText]=useState(()=>String(data.goal)), [notice,setNotice]=useState('');
   const [awards,setAwards] = useState(null);
   const [replayOpen, setReplayOpen] = useState(false);
   const [reviewEntry,setReviewEntry]=useState(null);
   const reviewDialogRef=useRef(null);
   useEffect(()=>{const dialog=reviewDialogRef.current;if(!dialog)return;if(reviewEntry&&!dialog.open)dialog.showModal();else if(!reviewEntry&&dialog.open)dialog.close()},[reviewEntry]);
   useEffect(()=>{const add=()=>{setDraft(emptyDraft());setEditing(null);setPage('Add activity')};window.addEventListener('rytmo-add',add);return()=>window.removeEventListener('rytmo-add',add)},[]);
-  useEffect(()=>{store.set(STORAGE_KEY,JSON.stringify(data));const root=document.documentElement;root.dataset.scheme=data.theme.scheme;root.dataset.mode=data.theme.mode;root.dataset.theme=data.theme.mode==='system'?(window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):data.theme.mode;},[data]);
+  const initialData=useRef(data);
+  const [storageFailed,setStorageFailed]=useState(false);
+  useEffect(()=>{
+    // Leave the original history untouched until the user changes it.
+    if(data!==initialData.current) setStorageFailed(!store.set(STORAGE_KEY,JSON.stringify(data)));
+    else setStorageFailed(store.get('rytmo-intro')!=='seen');
+  },[data]);
+  useEffect(()=>{const root=document.documentElement;root.dataset.scheme=data.theme.scheme;root.dataset.mode=data.theme.mode;root.dataset.theme=data.theme.mode==='system'?(window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):data.theme.mode;},[data]);
   const day = useLocalDay();
   useEffect(() => { window.scrollTo(0,0); }, [page]);
   const records = useMemo(() => bestPaces(data.activities), [data.activities]);
@@ -173,7 +192,7 @@ function App() {
   function clearFilters(){ setQuery(''); setCategory('All'); setFrom(''); setTo(''); }
   function addSampleData(){const samples=[{daysAgo:0,category:'Walking',duration:30,distance:3,energy:4,note:'Easy afternoon walk'},{daysAgo:1,category:'Cycling',duration:40,distance:12,energy:5,note:'Ride around the park'},{daysAgo:3,category:'Yoga',duration:25,energy:4,note:'Short stretch session'},{daysAgo:5,category:'Running',duration:35,distance:5,energy:3,note:'Steady jog'}].map((a,i)=>({...a,id:`sample-${i+1}`,date:shiftKey(todayKey(),-a.daysAgo)}));setData(s=>({...s,activities:[...s.activities.filter(a=>!a.id.startsWith('sample-')),...samples]}));setNotice('Sample activities added');setTimeout(()=>setNotice(''),2500)}
   function clearSampleData(){const sampleCount=data.activities.filter(a=>a.id.startsWith('sample-')).length;if(!sampleCount){setNotice('There are no sample activities to clear');setTimeout(()=>setNotice(''),2500);return}if(!window.confirm('Clear the sample activities? Your own entries will stay.'))return;setData(s=>({...s,activities:s.activities.filter(a=>!a.id.startsWith('sample-'))}));setNotice('Sample activities cleared');setTimeout(()=>setNotice(''),2500)}
-  function saveActivity(event){event.preventDefault();const e={};const date=new Date(`${draft.date}T12:00:00`);if(!draft.date||Number.isNaN(date.getTime())||draft.date>todayKey())e.date='Enter a valid date that is today or earlier.';if(!/^\d+$/.test(String(draft.duration))||+draft.duration<MIN_ACTIVITY_MINUTES||+draft.duration>600)e.duration='Enter whole minutes from ' + MIN_ACTIVITY_MINUTES + ' to 600.';if(!Number.isInteger(+draft.energy)||+draft.energy<1||+draft.energy>5)e.energy='Choose a rating from 1 to 5.';if(!CATEGORIES.includes(draft.category))e.category='Choose an activity.';if(String(draft.note).trim().length>200)e.note='Keep notes under 200 characters.';
+  function saveActivity(event){event.preventDefault();const e={};const date=new Date(`${draft.date}T12:00:00`);if(!draft.date||todayKey(date)!==draft.date||draft.date>todayKey())e.date='Enter a valid date that is today or earlier.';if(!/^\d+$/.test(String(draft.duration))||+draft.duration<MIN_ACTIVITY_MINUTES||+draft.duration>600)e.duration='Enter whole minutes from ' + MIN_ACTIVITY_MINUTES + ' to 600.';if(!Number.isInteger(+draft.energy)||+draft.energy<1||+draft.energy>5)e.energy='Choose a rating from 1 to 5.';if(!CATEGORIES.includes(draft.category))e.category='Choose an activity.';if(String(draft.note).trim().length>200)e.note='Keep notes under 200 characters.';
     if (distanceError(draft)) e.distance = distanceError(draft);
     if (hasWeight(draft) && !validWeight(draft.weight, draft.category)) e.weight = 'Check the weight in kilograms.';
     setErrors(e);
@@ -213,9 +232,9 @@ function App() {
   function reviewTimedActivity(activityType,duration,clearTimer){const next={...emptyDraft(),category:activityType,duration:String(duration)};setDraft(next);setErrors({});setEditing(null);setReviewEntry({...next,clearTimer});}
   function editReviewedActivity(){reviewEntry?.clearTimer?.();setReviewEntry(null);setPage('Add activity')}
   function discardReviewedActivity(){if(!window.confirm('Discard this timed activity? It has not been saved.'))return;reviewEntry?.clearTimer?.();setReviewEntry(null);setDraft(emptyDraft());}
-  return <div className="shell"><aside><button type="button" aria-label="Rytmo overview" className="brand" onClick={()=>setPage('Overview')}><img className="brand-mark" src={brandMark} alt="" width="42" height="42"/><span>Rytmo<small>ONE STEP AT A TIME.</small></span></button><Navigation page={page} onNavigate={setPage}/></aside><main><header><div><p className="eyebrow">YOUR MOVEMENT, YOUR MOMENTUM</p><h1>{page}</h1></div></header>
+  return <div className="shell"><aside><button type="button" aria-label="Rytmo overview" className="brand" onClick={()=>setPage('Overview')}><img className="brand-mark" src={brandMark} alt="" width="42" height="42"/><span>Rytmo<small>ONE STEP AT A TIME.</small></span></button><Navigation page={page} onNavigate={setPage}/></aside><main>{storageFailed && <p className="panel" role="alert">Browser storage is blocked or full. Changes may be lost when you refresh or close this tab.</p>}<header><div><p className="eyebrow">YOUR MOVEMENT, YOUR MOMENTUM</p><h1>{page}</h1></div></header>
   {awards && <Celebration awards={awards} onFinish={setAwards}/>}
-  {notice&&<div className="toast" role="status">{notice}</div>}
+  {notice&&<div className="toast" role="status">{storageFailed && /saved|updated/.test(notice) ? "Changes applied in this tab only" : notice}</div>}
   <dialog ref={reviewDialogRef} className="review-dialog" aria-labelledby="review-title" aria-describedby="review-description" onCancel={event=>{event.preventDefault();discardReviewedActivity()}}>{reviewEntry&&<><span className="eyebrow">SESSION COMPLETE</span><h2 id="review-title">Review your activity</h2><p id="review-description" className="muted">Check this session before adding it to your activity history.</p><dl className="review-details"><div><dt>Activity</dt><dd>{reviewEntry.category}</dd></div><div><dt>Date</dt><dd>{new Intl.DateTimeFormat('en',{weekday:'short',month:'short',day:'numeric',year:'numeric'}).format(new Date(`${reviewEntry.date}T12:00:00`))}</dd></div><div><dt>Duration</dt><dd>{reviewEntry.duration} minutes</dd></div><div><dt>Energy after activity</dt><dd>3 / 5 <small>(Okay by default)</small></dd></div></dl><p className="review-note">Energy is set to Okay by default. Choose <b>Edit details</b> if you want to change it or add a note, distance or lifting weight where applicable.</p>{Object.keys(errors).length>0&&<p className="error" role="alert">Please edit the activity details to correct the highlighted fields.</p>}<div className="review-actions"><button type="button" className="quiet danger" onClick={discardReviewedActivity}>Discard session</button><button type="button" className="secondary" onClick={editReviewedActivity}>Edit details</button><button type="button" className="primary" onClick={saveActivity}>Save activity</button></div></>}</dialog>
   {page==='Overview' && <OverviewHeading onReplay={()=>setReplayOpen(true)}/>}
   {replayOpen&&<WeekReplay Hero={StreakHero} weekEntries={weekEntries} getSmartAlerts={getSmartAlerts} onExit={()=>setReplayOpen(false)}/>}
