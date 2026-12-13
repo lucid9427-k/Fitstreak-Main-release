@@ -76,21 +76,19 @@ function useActivityReminder(day, latestDate, enabled, frequency) {
     return () => document.removeEventListener('visibilitychange', remind);
   }, [day, latestDate, enabled, frequency]);
 }
-function getSmartAlerts({activityCount,since,minutes,goal}) {
+function getSmartAlerts({activityCount, since, minutes, goal}) {
   let activityMessage;
-  if (!activityCount) activityMessage='Start whenever you’re ready. Any movement counts.';
-  else if (since===0) activityMessage='You logged activity today. Nice work showing up.';
-  else if (since>=3) activityMessage=`It’s been ${since} days since your last activity. Log your next session whenever it fits your day.`;
-  else activityMessage='Your recent movement is recorded. Log again whenever it fits your day.';
+  if (!activityCount) activityMessage = 'Log your first activity to get started.';
+  else if (since === 0) activityMessage = 'You’ve logged an activity today. Nice work!';
+  else if (since === 1) activityMessage = 'Your last activity was yesterday.';
+  else if (since === 2) activityMessage = 'Your last activity was two days ago.';
+  else activityMessage = `It’s been ${since} days since your last activity. Have a session to log?`;
 
-  const remaining=Math.max(0,goal-minutes);
-  const goalMessage=remaining===0
-    ? `You reached your weekly goal: ${minutes} of ${goal} minutes. Great work.`
-    : remaining<=30
-      ? `${remaining} ${remaining === 1 ? 'minute' : 'minutes'} to go. A ${Math.max(MIN_ACTIVITY_MINUTES, remaining)}-minute session would reach your goal.`
-      : `${remaining} minutes to go. A 30-minute session would leave ${remaining-30} minutes.`;
-
-  return [activityMessage,goalMessage];
+  const remaining = goal - minutes;
+  const goalMessage = remaining <= 0
+    ? `You’ve reached your weekly goal with ${minutes} minutes of activity!`
+    : `You need ${remaining} more ${remaining === 1 ? 'minute' : 'minutes'} to reach your weekly goal.`;
+  return [activityMessage, goalMessage];
 }
 const TIMER_STORAGE_KEY='fitstreak-timer-v1';
 const MAX_TIMER_MS=600*60_000;
