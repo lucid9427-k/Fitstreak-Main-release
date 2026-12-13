@@ -10,7 +10,7 @@ const destinations = [
     icon: <><rect x="5" y="3" width="15" height="18" rx="2.5"/><path d="M8.5 3v18M12 8h5m-5 4h5m-5 4h3"/></>,
   },
   {
-    label: 'Weekly goal', page: 'Goal & settings',
+    label: 'Weekly goal', page: 'Weekly goal',
     icon: <><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></>,
   },
   {
@@ -22,9 +22,8 @@ const destinations = [
     icon: <><circle cx="12" cy="9" r="6"/><path d="m8 14-2 8 6-3 6 3-2-8"/></>,
   },
   {
-    label: 'Appearance', page: 'Appearance',
-    icon: <><path d="M20.7 13a9 9 0 1 0-9 8c2 0 2.8-1.4 2-2.8-.9-1.5-.2-3 1.9-3h2.1c1.6 0 2.7-.8 3-2.2Z"/>
-      <g fill="currentColor" stroke="none"><circle cx="7.5" cy="10" r="1.3"/><circle cx="11.7" cy="6.8" r="1.3"/><circle cx="16.5" cy="9" r="1.3"/></g></>,
+    label: 'Settings', page: 'Settings',
+    icon: <><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></>,
   },
 ];
 

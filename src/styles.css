@@ -330,3 +330,8 @@ svg.medal[data-tier=Legendary]{color:#ae8bff;--metal-shadow:#24dbbf;animation:pr
   .tile .hero-goal>div:first-child { flex-wrap:wrap; }
   .quick-start b { width:100%; }
 }
+
+.run-sound{display:grid;grid-template-columns:2fr 3fr;gap:4px;padding:4px;margin-top:12px;background:var(--bg);border:1px solid var(--border);border-radius:13px}
+.run-sound button{background:transparent;color:var(--muted);font-size:14px;font-weight:700;border:1px solid transparent;border-radius:9px;padding:6px 3px}
+.run-sound button[aria-pressed=true]{color:var(--accent-dark);border-color:var(--accent);background:var(--surface)}
+.run-sound button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}

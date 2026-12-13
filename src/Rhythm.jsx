@@ -53,7 +53,7 @@ export function FeedbackSettings(){
   </div>;
 }
 
-function startLoop(ctx,settings) {
+function startLoop(ctx,settings,metronome) {
   const bus=ctx.createGain();
   bus.connect(ctx.destination);
   let step=0, next=ctx.currentTime+.04;
@@ -62,6 +62,11 @@ function startLoop(ctx,settings) {
     bus.gain.setTargetAtTime(volume/100,ctx.currentTime,.02);
     if(next<ctx.currentTime) next=ctx.currentTime+.02;
     while(next<ctx.currentTime+.13){
+      if(metronome){
+        tone(bus,next,1250,.055,.38,'sine',850);
+        next+=60/bpm;
+        continue;
+      }
       const root=[110,87.31,130.81,98][Math.floor(step/16)%4];
       const note=[1,1.5,2,1.5,1.2,1,1.5,2.25][Math.floor(step/2)%8];
       if(step%2===0) tone(bus,next,145,.14,.36,'sine',46);
@@ -82,6 +87,12 @@ export function SessionRhythm({entries,status,category}){
   const history=useMemo(()=>tempoHistory(entries,category),[entries,category]);
   const walking=category==='Walking';
   const unit=walking?'walk':'run';
+  const [metronome,setMetronome]=useState(()=>!walking && preference('metronome'));
+  const sound=metronome?'metronome':'beat';
+  function chooseSound(enabled){
+    setMetronome(enabled);
+    remember('metronome',enabled);
+  }
   const [manual,setManual]=useState(null),[volume,setVolume]=useState(35);
   const [play,setPlay]=useState(false),[error,setError]=useState('');
   const bpm=manual??history.bpm, settings=useRef({bpm,volume});
@@ -90,8 +101,8 @@ export function SessionRhythm({entries,status,category}){
     if(status==='idle') setPlay(false);
   },[status]);
   useEffect(()=>{
-    if(status==='running' && play && audio) return startLoop(audio,settings);
-  },[play,status]);
+    if(status==='running' && play && audio) return startLoop(audio,settings,metronome);
+  },[play,status,metronome]);
   function toggle(){
     if(play){setPlay(false);return}
     const ctx=unlock();
@@ -102,12 +113,17 @@ export function SessionRhythm({entries,status,category}){
     <b>{category} rhythm</b>
     <p>{history.average ? history.average+(history.demo?' across ':' across your last ')+history.count+(history.demo?' sample ':' ')+unit+'s. Suggested tempo: '+history.bpm+' BPM.' :
       'Log '+(5-history.count)+' more '+unit+(history.count===4?'':'s')+' with distance for a pace-based tempo. You can set the beat now.'}</p>
+    {!walking && <div className="run-sound" role="group" aria-label="Running sound">
+      <button type="button" aria-pressed={!metronome} onClick={()=>chooseSound(false)}>Beat</button>
+      <button type="button" aria-pressed={metronome} onClick={()=>chooseSound(true)}>Metronome</button>
+    </div>}
+    {metronome && <small>One click per step at the tempo below.</small>}
     <div className="tempo"><button className="secondary" disabled={bpm<=80} aria-label="Slower" onClick={()=>setManual(Math.max(80,bpm-5))}>−</button>
       <strong>{bpm} BPM</strong>
       <button className="secondary" disabled={bpm>=210} aria-label="Faster" onClick={()=>setManual(Math.min(210,bpm+5))}>+</button></div>
     <label>Volume <input type="range" min="0" max="100" value={volume} onChange={e=>setVolume(+e.target.value)}/></label>
-    <button className="secondary" onClick={toggle}>{play?'Stop beat':status==='running'?'Play beat':'Enable the beat for this '+unit}</button>
+    <button className="secondary" onClick={toggle}>{play?'Stop '+sound:status==='running'?'Play '+sound:'Enable the '+sound+' for this '+unit}</button>
     {manual!==null && <button className="quiet" onClick={()=>setManual(null)}>Reset tempo</button>}
-    <small>{error || (play && status!=='running'?'The beat starts with the timer.':'The suggested tempo is an estimate. Adjust it to match your steps.')}</small>
+    <small>{error || (play && status!=='running'?'The '+sound+' starts with the timer.':'The suggested tempo is an estimate. Adjust it to match your steps.')}</small>
   </div>;
 }
