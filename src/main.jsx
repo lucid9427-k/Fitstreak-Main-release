@@ -14,15 +14,24 @@ import { ComebackChain, WeekReplay, calendarGap } from './WeekReplay.jsx';
 const MIN_ACTIVITY_MINUTES = 2;
 import { ActivityPicker, CATEGORIES, recentActivities } from './ActivityPicker.jsx';
 const STORAGE_KEY = 'fitstreak-judge-v1';
+// Storage can be blocked or full (private modes, strict settings). Never let that break the app.
+const store = {
+  get: key => { try { return localStorage.getItem(key); } catch { return null; } },
+  set: (key, value) => { try { localStorage.setItem(key, value); } catch { /* keep working without saving */ } },
+};
+// crypto.randomUUID only exists on secure (https or localhost) pages.
+const newId = () => globalThis.crypto?.randomUUID ? globalThis.crypto.randomUUID() : 'id-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+// Ignore saved entries that are missing the fields the app relies on.
+const validEntry = a => a && typeof a === 'object' && typeof a.id === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(a.date) && typeof a.category === 'string' && Number.isFinite(a.duration);
 const todayKey = (date = new Date()) => `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
 const shiftKey = (key, amount) => { const [y,m,d]=key.split('-').map(Number); const date=new Date(y,m-1,d); date.setDate(date.getDate()+amount); return todayKey(date); };
 const emptyDraft = () => ({date:todayKey(),category:'Walking',duration:'',energy:'3',note:''});
 
 function readSaved() {
   try {
-    const value = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+    const value = JSON.parse(store.get(STORAGE_KEY) || '{}');
     const legacyMode=['light','dark','system'].includes(value.theme)?value.theme:'dark';
-    return {reminders:{...defaultReminders,...value.reminders},activities:Array.isArray(value.activities)?value.activities:[], goal:Number.isInteger(value.goal)&&value.goal>0?value.goal:150, theme:{scheme:value.theme?.scheme==='amber'?'amber':'blue',mode:value.theme?.mode||legacyMode}};
+    return {reminders:{...defaultReminders,...value.reminders},activities:Array.isArray(value.activities)?value.activities.filter(validEntry):[], goal:Number.isInteger(value.goal)&&value.goal>0?value.goal:150, theme:{scheme:value.theme?.scheme==='amber'?'amber':'blue',mode:value.theme?.mode||legacyMode}};
   } catch { return {reminders:defaultReminders,activities:[],goal:150,theme:{scheme:'blue',mode:'dark'}}; }
 }
 function OverviewHeading({onReplay,end=todayKey()}) {
@@ -57,18 +66,18 @@ function useActivityReminder(day, latestDate, enabled, frequency) {
   useEffect(() => {
     const firstVisitKey = STORAGE_KEY + '-first-visit';
     const reminderKey = STORAGE_KEY + '-last-reminder';
-    const firstVisit = localStorage.getItem(firstVisitKey) || day;
-    if (!localStorage.getItem(firstVisitKey)) localStorage.setItem(firstVisitKey, firstVisit);
+    const firstVisit = store.get(firstVisitKey) || day;
+    if (!store.get(firstVisitKey)) store.set(firstVisitKey, firstVisit);
     function remind() {
-      if (!enabled || document.hidden || localStorage.getItem(reminderKey) === day) return;
+      if (!enabled || document.hidden || store.get(reminderKey) === day) return;
       const gap = calendarGap(latestDate || firstVisit, day);
-      const lastAlert = localStorage.getItem(reminderKey);
+      const lastAlert = store.get(reminderKey);
       const sinceAlert = lastAlert ? calendarGap(lastAlert, day) : Infinity;
       if (!reminderDue(gap, sinceAlert, frequency)) return;
       const message = latestDate
         ? (gap === 1 ? 'Your last activity was yesterday.' : `Your last activity was ${gap} days ago.`)
         : 'Your activity log is still empty.';
-      localStorage.setItem(reminderKey, day);
+      store.set(reminderKey, day);
       window.alert(message + ' Have a session to add? Open Add activity to log it.');
     }
     remind();
@@ -95,7 +104,7 @@ const MAX_TIMER_MS=600*60_000;
 const emptyTimer=()=>({status:'idle',elapsedMs:0,startedAt:null,category:CATEGORIES[0]});
 function readTimer() {
   try {
-    const saved=JSON.parse(localStorage.getItem(TIMER_STORAGE_KEY)||'null');
+    const saved=JSON.parse(store.get(TIMER_STORAGE_KEY)||'null');
     if(!saved||!['running','paused'].includes(saved.status))return emptyTimer();
     return {status:'paused',elapsedMs:Number.isFinite(saved.elapsedMs)?Math.max(0,saved.elapsedMs):0,startedAt:null,category:CATEGORIES.includes(saved.category)?saved.category:CATEGORIES[0]};
   } catch { return emptyTimer(); }
@@ -103,7 +112,7 @@ function readTimer() {
 function ActivityTimer({onReview, hydration, recent}) {
   const [timer,setTimer]=useState(readTimer);
   useHydration(timer, hydration);
-  useEffect(()=>{localStorage.setItem(TIMER_STORAGE_KEY,JSON.stringify(timer))},[timer]);
+  useEffect(()=>{store.set(TIMER_STORAGE_KEY,JSON.stringify(timer))},[timer]);
   useEffect(()=>{
     if(timer.status!=='running')return;
     const interval=window.setInterval(()=>setTimer(current=>{
@@ -128,7 +137,7 @@ function ActivityTimer({onReview, hydration, recent}) {
       window.alert(`Timer paused. Activities must last at least ${MIN_ACTIVITY_MINUTES} minutes to be logged. Select Resume to keep timing.`);
       return;
     }
-    const clearTimer=()=>{const cleared=emptyTimer();localStorage.setItem(TIMER_STORAGE_KEY,JSON.stringify(cleared));setTimer(cleared)};
+    const clearTimer=()=>{const cleared=emptyTimer();store.set(TIMER_STORAGE_KEY,JSON.stringify(cleared));setTimer(cleared)};
     onReview(timer.category,minutes,clearTimer);
   };
   function reset() {
@@ -145,7 +154,7 @@ function App() {
   const reviewDialogRef=useRef(null);
   useEffect(()=>{const dialog=reviewDialogRef.current;if(!dialog)return;if(reviewEntry&&!dialog.open)dialog.showModal();else if(!reviewEntry&&dialog.open)dialog.close()},[reviewEntry]);
   useEffect(()=>{const add=()=>{setDraft(emptyDraft());setEditing(null);setPage('Add activity')};window.addEventListener('rytmo-add',add);return()=>window.removeEventListener('rytmo-add',add)},[]);
-  useEffect(()=>{localStorage.setItem(STORAGE_KEY,JSON.stringify(data));const root=document.documentElement;root.dataset.scheme=data.theme.scheme;root.dataset.mode=data.theme.mode;root.dataset.theme=data.theme.mode==='system'?(window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):data.theme.mode;},[data]);
+  useEffect(()=>{store.set(STORAGE_KEY,JSON.stringify(data));const root=document.documentElement;root.dataset.scheme=data.theme.scheme;root.dataset.mode=data.theme.mode;root.dataset.theme=data.theme.mode==='system'?(window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):data.theme.mode;},[data]);
   const day = useLocalDay();
   useEffect(() => { window.scrollTo(0,0); }, [page]);
   const records = useMemo(() => bestPaces(data.activities), [data.activities]);
@@ -172,7 +181,7 @@ function App() {
     if (longSession(draft) && !window.confirm(
       draft.category + ' · ' + draft.duration + ' minutes. This is a long session. Save it with this duration?'
     )) return;
-    const record={...draft,id:editing||crypto.randomUUID(),duration:+draft.duration,energy:+draft.energy,note:draft.note.trim()};
+    const record={...draft,id:editing||newId(),duration:+draft.duration,energy:+draft.energy,note:draft.note.trim()};
     if (hasDistance(draft)) record.distance = Number(draft.distance);
     else delete record.distance;
     if (hasWeight(draft)) record.weight = Number(draft.weight);
