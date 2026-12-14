@@ -335,3 +335,12 @@ svg.medal[data-tier=Legendary]{color:#ae8bff;--metal-shadow:#24dbbf;animation:pr
 .run-sound button{background:transparent;color:var(--muted);font-size:14px;font-weight:700;border:1px solid transparent;border-radius:9px;padding:6px 3px}
 .run-sound button[aria-pressed=true]{color:var(--accent-dark);border-color:var(--accent);background:var(--surface)}
 .run-sound button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+
+.tempo-title{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}
+.tempo-title strong{font-size:20px;font-variant-numeric:tabular-nums;color:var(--accent-dark)}
+.feedback .session-volume{display:grid;grid-template-columns:1fr auto;gap:0 12px;margin-bottom:8px}
+.session-volume input{grid-column:1/-1;width:100%;padding:0;accent-color:var(--accent)}
+.session-volume input,.tempo input[type=range]{height:44px;margin:0;background:transparent;cursor:pointer}
+.insights summary{cursor:pointer;color:var(--accent-dark);font-size:14px;font-weight:600;line-height:44px}
+.insights summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.run-rhythm small:empty{display:none}

@@ -1,3 +1,4 @@
+import {tap} from './feedback.js';
 import React, { useEffect, useRef, useState } from 'react';
 
 const dates = ['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11', '2026-12-12', '2026-12-13'];
@@ -32,7 +33,7 @@ export function ComebackChain({chain, activities, end, onAddDay}) {
         <b>{date.toLocaleDateString('en', {weekday:'short'}).slice(0,2).toUpperCase()}</b>
         <button type="button" className={'day-button' + (marker ? ' comeback' : '')}
           aria-label={(marker ? 'Comeback on ' : '') + date.toDateString() + ', ' + day.minutes + ' minutes'}
-          aria-expanded={selected === day.date} onClick={() => select(selected === day.date ? null : day.date)}>{circle}</button>
+          aria-expanded={selected === day.date} onClick={() => {tap();select(selected === day.date ? null : day.date)}}>{circle}</button>
       </div>;
     })}</div>
     <p>Select a day to see its log. {hasMarker && 'A split ring marks a comeback.'}</p>

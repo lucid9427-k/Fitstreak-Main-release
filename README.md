@@ -34,9 +34,11 @@ Both views show the same fictional week.
 - **Weekly goal.** Set a target in active minutes. The dashboard counts today and the previous six local calendar days. It shows total minutes, unique active days, progress, daily minutes and a breakdown by activity.
 - **Smart alerts.** One message responds to the time since the latest activity. Another calculates the remaining minutes and suggests a next step. The suggested session opens an editable form.
 
+Open **More insights** under the two weekly alerts for extra activity patterns.
+
 ## Walking and running rhythm
 
-Open **Overview → Session timer & rhythm** and choose **Walking** or **Running**. With sample data loaded, choose Walking, tap **Enable the beat for this walk**, then **Start timer**. The six sample walks average 10:00 min/km and suggest 120 BPM. Enable the beat before starting or tap **Play beat** while timing. For **Running**, switch between **Beat** and **Metronome** before or during a run. The metronome clicks once per beat at the displayed BPM. Rytmo remembers the running sound on this device. The beat, bass and melody are generated locally with the Web Audio API. Adjust volume and use − or + for 5 BPM steps from 80 to 210. Pausing the timer pauses the beat. Keep the page in the foreground for reliable playback.
+Open **Overview → Session timer & rhythm** and choose **Walking** or **Running**. With sample data loaded, choose Walking, tap **Enable the beat for this walk**, then **Start timer**. The six sample walks average 10:00 min/km and suggest 120 BPM. Enable the beat before starting or tap **Play beat** while timing. For **Running**, switch between **Beat** and **Metronome** before or during a run. The metronome clicks once per beat at the displayed BPM. Rytmo remembers the running sound on this device. The beat, bass and melody are generated locally with the Web Audio API. Drag the tempo slider from 80 to 210 BPM or use − and + for five-BPM steps. In **Settings → Sound and touch**, adjust beat and metronome volume (70% by default). Changes apply during playback and are saved in this browser. Pausing the timer pauses the beat. Keep the page in the foreground for reliable playback.
 
 Rytmo uses the latest 5–10 sessions with valid distances for the selected activity. Until five personal walks are available, a labelled demo can use the sample walks alone. Personal and sample sessions are never mixed. Walking starts at 110 BPM without history. The walking estimate starts at 120 BPM for 10 min/km and changes by 5 BPM per minute/km, limited to 80–140 BPM. Average pace is total minutes divided by total kilometres. The running tempo is 160 BPM at 6 min/km, increasing by 8 BPM for each minute per km faster, rounded and limited to 120–190 BPM. This estimates a tempo from pace. It does not measure step cadence. Before five runs, the default is 150 BPM.
 
@@ -44,7 +46,7 @@ Rytmo uses the latest 5–10 sessions with valid distances for the selected acti
 
 - Select a day or activity bar for the individual sessions. Overview compares consecutive seven-day windows and highlights the busiest day and returns after a break.
 - The trophy cabinet shows five tiers, the next target and the first qualifying date in the current activity history. The Platinum comeback medal marks a return after at least three full quiet days.
-- In Settings, enable sound effects or vibration on supported devices. Both are off by default. The session beat has its own control.
+- In Settings, enable sound effects or vibration on supported devices. Both are off by default. Vibration gives short taps when navigating, selecting a day, moving cards, adjusting tempo, using timer controls and saving entries. The session beat has its own control.
 
 - Select a day in the 14-day streak chain for its log. A comeback marker follows three or more quiet days. Replay sample shows a fictional week.
 - Hold a six-dot handle to rearrange overview cards or tap it to move or reset them. Settings offers two palettes with dark, light and system modes.

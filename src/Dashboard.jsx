@@ -1,3 +1,4 @@
+import {tap} from './feedback.js';
 import React, { useEffect, useRef, useState } from 'react';
 
 const names = {
@@ -69,6 +70,7 @@ export function Dashboard({cards, visible}) {
   }, [menu]);
 
   function commit(next, text) {
+    tap(15);
     setOrder(next);
     setMenu(null);
     try { localStorage.setItem(layoutKey, JSON.stringify(next)); setMessage(text); }

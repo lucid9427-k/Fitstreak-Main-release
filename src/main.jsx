@@ -1,3 +1,4 @@
+import {readVolume,tap} from './feedback.js';
 import { todayKey, restoreActivities, goalPercent } from './history.js';
 import { feedback, FeedbackSettings, SessionRhythm } from './Rhythm.jsx';
 import { ChartDetails, insights } from './Overview.jsx';
@@ -121,7 +122,7 @@ function readTimer() {
     return {status:'paused',elapsedMs:Number.isFinite(saved.elapsedMs)?Math.max(0,saved.elapsedMs):0,startedAt:null,category:CATEGORIES.includes(saved.category)?saved.category:CATEGORIES[0]};
   } catch { return emptyTimer(); }
 }
-function ActivityTimer({entries,onReview, hydration, recent}) {
+function ActivityTimer({volume,entries,onReview, hydration, recent}) {
   const [timer,setTimer]=useState(readTimer);
   useHydration(timer, hydration);
   useEffect(()=>{store.set(TIMER_STORAGE_KEY,JSON.stringify(timer))},[timer]);
@@ -144,7 +145,7 @@ function ActivityTimer({entries,onReview, hydration, recent}) {
     const runningMs = timer.status === 'running' ? Math.max(0, Date.now() - timer.startedAt) : 0;
     const measuredMs = Math.min(MAX_TIMER_MS, timer.elapsedMs + runningMs);
     const minutes = Math.floor(measuredMs / 60_000);
-    setTimer({...timer, status: 'paused', elapsedMs: measuredMs, startedAt: null});
+    tap();setTimer({...timer, status: 'paused', elapsedMs: measuredMs, startedAt: null});
     if (minutes < MIN_ACTIVITY_MINUTES) {
       window.alert(`Timer paused. Activities must last at least ${MIN_ACTIVITY_MINUTES} minutes to be logged. Select Resume to keep timing.`);
       return;
@@ -153,12 +154,18 @@ function ActivityTimer({entries,onReview, hydration, recent}) {
     onReview(timer.category,minutes,clearTimer);
   };
   function reset() {
-    setTimer(emptyTimer());
+    tap();setTimer(emptyTimer());
   }
-  return <article className="panel timer-panel"><span className="eyebrow">SESSION TIMER</span><h3>Track a session</h3><p className="muted">Choose Walking or Running to set a beat for your steps. Review your session before saving.</p><ActivityPicker value={timer.category} recent={recent} disabled={timer.status === "running"} onChange={category => setTimer(current => ({...current, category}))}/>{["Walking","Running"].includes(timer.category) && <SessionRhythm key={timer.category} category={timer.category} entries={entries} status={timer.status}/>}<output className="timer-readout" aria-label={`Elapsed time ${displayTime}`} aria-live="off">{displayTime}</output><div className="timer-actions">{timer.status==='running'?<button type="button" className="secondary" onClick={()=>{feedback();pause()}}>Pause</button>:<button type="button" className="primary" onClick={()=>{feedback();start()}} disabled={timer.elapsedMs>=MAX_TIMER_MS}>{timer.status==='paused'?'Resume':'Start timer'}</button>}{timer.status!=='idle'&&<><button type="button" className="secondary" onClick={finish}>Review and log</button><button type="button" className="quiet" onClick={reset}>Reset</button></>}</div><p className="timer-hint" role="status">{timer.elapsedMs>=MAX_TIMER_MS?'Maximum 600-minute session reached. Review or reset the timer.':timer.status==='running'?'Timer running on this device.':timer.status==='paused'?'Timer paused and saved on this device.':'Choose an activity and start whenever you’re ready.'}</p>
+  return <article className="panel timer-panel"><h3>Track a session</h3><ActivityPicker value={timer.category} recent={recent} disabled={timer.status === "running"} onChange={category => setTimer(current => ({...current, category}))}/><output className="timer-readout" aria-label={`Elapsed time ${displayTime}`} aria-live="off">{displayTime}</output><div className="timer-actions">{timer.status==='running'?<button type="button" className="secondary" onClick={()=>{feedback();pause()}}>Pause</button>:<button type="button" className="primary" onClick={()=>{feedback();start()}} disabled={timer.elapsedMs>=MAX_TIMER_MS}>{timer.status==='paused'?'Resume':'Start timer'}</button>}{timer.status!=='idle'&&<><button type="button" className="secondary" onClick={finish}>Review and log</button><button type="button" className="quiet" onClick={reset}>Reset</button></>}</div><p className="timer-hint" role="status">{timer.elapsedMs>=MAX_TIMER_MS?'Maximum 600-minute session reached. Review or reset the timer.':timer.status==='running'?(timer.elapsedMs<120000?'Review after 2 minutes.':'Ready to review.'):timer.status==='paused'?'Paused':'Review before saving.'}</p>
+  {["Walking","Running"].includes(timer.category) && <SessionRhythm volume={volume} key={timer.category} category={timer.category} entries={entries} status={timer.status}/>}
   </article>;
 }
 function App() {
+  const [volume,setVolume]=useState(readVolume);
+  function changeVolume(value){
+    setVolume(value);
+    try {localStorage.setItem('rytmo-volume',String(value))} catch { /* Keep the change in memory. */ }
+  }
   const [intro]=useState(()=>!store.get('rytmo-intro'));
   useEffect(()=>{store.set('rytmo-intro','seen')},[]);
   const [data,setData]=useState(readSaved), [page,setPage]=useState('Overview'), [draft,setDraft]=useState(emptyDraft), [editing,setEditing]=useState(null), [errors,setErrors]=useState({}), [query,setQuery]=useState(''), [category,setCategory]=useState('All'), [from,setFrom]=useState(''), [to,setTo]=useState(''), [goalText,setGoalText]=useState(()=>String(data.goal)), [notice,setNotice]=useState('');
@@ -205,7 +212,7 @@ function App() {
     if (distanceError(draft)) e.distance = distanceError(draft);
     if (hasWeight(draft) && !validWeight(draft.weight, draft.category)) e.weight = 'Check the weight in kilograms.';
     setErrors(e);
-    if (Object.keys(e).length) return;
+    if (Object.keys(e).length) {tap([12,45,12]);return;}
     if (longSession(draft) && !window.confirm(
       draft.category + ' · ' + draft.duration + ' minutes. This is a long session. Save it with this duration?'
     )) return;
@@ -237,12 +244,12 @@ function App() {
   }
   function editActivity(a){setDraft({...a,duration:String(a.duration)});setEditing(a.id);setErrors({});setPage('Add activity');}
   function deleteActivity(id){if(!window.confirm('Delete this activity?'))return;setData(s=>({...s,activities:s.activities.filter(a=>a.id!==id)}));}
-  function saveGoal(e){e.preventDefault();if(!/^\d+$/.test(goalText)||+goalText<1||+goalText>3000){setNotice('Choose a whole number from 1 to 3,000.');setTimeout(()=>setNotice(''),2500);return;}setData(s=>({...s,goal:+goalText}));setNotice('Weekly goal saved');setTimeout(()=>setNotice(''),2500);}
+  function saveGoal(e){e.preventDefault();if(!/^\d+$/.test(goalText)||+goalText<1||+goalText>3000){setNotice('Choose a whole number from 1 to 3,000.');setTimeout(()=>setNotice(''),2500);return;}tap(18);setData(s=>({...s,goal:+goalText}));setNotice('Weekly goal saved');setTimeout(()=>setNotice(''),2500);}
   function beginTimedActivity(activityType,duration){const next=emptyDraft();setDraft({...next,category:activityType,duration:String(duration)});setErrors({});setEditing(null);setErrors({});setPage('Add activity')}
   function reviewTimedActivity(activityType,duration,clearTimer){const next={...emptyDraft(),category:activityType,duration:String(duration)};setDraft(next);setErrors({});setEditing(null);setReviewEntry({...next,clearTimer});}
   function editReviewedActivity(){reviewEntry?.clearTimer?.();setReviewEntry(null);setPage('Add activity')}
   function discardReviewedActivity(){if(!window.confirm('Discard this timed activity? It has not been saved.'))return;reviewEntry?.clearTimer?.();setReviewEntry(null);setDraft(emptyDraft());}
-  return <div className="shell"><aside><button type="button" aria-label="Rytmo overview" className="brand" onClick={()=>setPage('Overview')}><img className="brand-mark" src={brandMark} alt="" width="42" height="42"/><span>Rytmo<small>ONE STEP AT A TIME.</small></span></button><Navigation page={page} onNavigate={setPage}/></aside><main>{storageFailed && <p className="panel" role="alert">Browser storage is blocked or full. Changes may be lost when you refresh or close this tab.</p>}<header><div><p className="eyebrow">YOUR MOVEMENT, YOUR MOMENTUM</p><h1>{page}</h1></div></header>
+  return <div className="shell"><aside><button type="button" aria-label="Rytmo overview" className="brand" onClick={()=>setPage('Overview')}><img className="brand-mark" src={brandMark} alt="" width="42" height="42"/><span>Rytmo<small>ONE STEP AT A TIME.</small></span></button><Navigation page={page} onNavigate={next=>{if(next!==page)tap();setPage(next)}}/></aside><main>{storageFailed && <p className="panel" role="alert">Browser storage is blocked or full. Changes may be lost when you refresh or close this tab.</p>}<header><div><p className="eyebrow">YOUR MOVEMENT, YOUR MOMENTUM</p><h1>{page}</h1></div></header>
   {awards && <Celebration awards={awards} onFinish={setAwards}/>}
   {notice&&<div className="toast" role="status">{storageFailed && /saved|updated/.test(notice) ? "Changes applied in this tab only" : notice}</div>}
   <dialog ref={reviewDialogRef} className="review-dialog" aria-labelledby="review-title" aria-describedby="review-description" onCancel={event=>{event.preventDefault();discardReviewedActivity()}}>{reviewEntry&&<><span className="eyebrow">SESSION COMPLETE</span><h2 id="review-title">Review your activity</h2><p id="review-description" className="muted">Check this session before adding it to your activity history.</p><dl className="review-details"><div><dt>Activity</dt><dd>{reviewEntry.category}</dd></div><div><dt>Date</dt><dd>{new Intl.DateTimeFormat('en',{weekday:'short',month:'short',day:'numeric',year:'numeric'}).format(new Date(`${reviewEntry.date}T12:00:00`))}</dd></div><div><dt>Duration</dt><dd>{reviewEntry.duration} minutes</dd></div><div><dt>Energy after activity</dt><dd>3 / 5 <small>(Okay by default)</small></dd></div></dl><p className="review-note">Energy is set to Okay by default. Choose <b>Edit details</b> if you want to change it or add a note, distance or lifting weight where applicable.</p>{Object.keys(errors).length>0&&<p className="error" role="alert">Please edit the activity details to correct the highlighted fields.</p>}<div className="review-actions"><button type="button" className="quiet danger" onClick={discardReviewedActivity}>Discard session</button><button type="button" className="secondary" onClick={editReviewedActivity}>Edit details</button><button type="button" className="primary" onClick={saveActivity}>Save activity</button></div></>}</dialog>
@@ -259,10 +266,10 @@ function App() {
     days: <div className="stats"><article><span>ACTIVE DAYS</span><strong>{activeDays}<small> / 7</small></strong><p>Days you got moving</p></article></div>,
     chart: <ChartDetails type="daily" week={week} days={days} byCategory={byCategory} dayMinutes={dayMinutes} chartMax={chartMax}/>,
     mix: <ChartDetails type="mix" week={week} days={days} byCategory={byCategory} dayMinutes={dayMinutes} chartMax={chartMax}/>,
-    alerts: <article className="panel"><h3>Your week so far</h3>{getSmartAlerts({activityCount:data.activities.length,since,minutes,goal:data.goal}).map((message,index)=><p className="alert-line" key={index}>{message}</p>)}{story.notes.map(note=><p key={note} className="pattern">{note}</p>)}{minutes<data.goal&&<button type="button" className="secondary alert-action" onClick={()=>beginTimedActivity('Walking',suggestedMinutes)}>Log {suggestedMinutes} minutes</button>}</article>,
+    alerts: <article className="panel"><h3>Your week so far</h3>{getSmartAlerts({activityCount:data.activities.length,since,minutes,goal:data.goal}).map((message,index)=><p className="alert-line" key={index}>{message}</p>)}{story.notes.length>0&&<details className="insights"><summary>More insights</summary>{story.notes.map(note=><p key={note} className="pattern">{note}</p>)}</details>}{minutes<data.goal&&<button type="button" className="secondary alert-action" onClick={()=>beginTimedActivity('Walking',suggestedMinutes)}>Log {suggestedMinutes} minutes</button>}</article>,
     recap: <article className="panel recap"><span className="eyebrow">WEEKLY RECAP</span><h3>Your consistency</h3><strong>{activeDays}<small> active days this week</small></strong><p>{week.length} sessions logged · {minutes} total minutes</p></article>,
     milestones: <MilestonePanel activities={data.activities} goal={data.goal} popup/>,
-    timer: <ActivityTimer entries={data.activities} recent={recent} hydration={data.reminders.hydration} onReview={reviewTimedActivity}/>,
+    timer: <ActivityTimer volume={volume} entries={data.activities} recent={recent} hydration={data.reminders.hydration} onReview={reviewTimedActivity}/>,
   }}/>
   {page==='Add activity'&&<section className="panel form-panel"><span className="eyebrow">ACTIVITY LOG</span><h2>{editing?'Edit activity':'Add an activity'}</h2><p className="muted">A little movement is always worth recording.</p><form onSubmit={saveActivity} noValidate><div className="form-grid"><label>Date<input type="date" value={draft.date} max={todayKey()} onChange={e=>setDraft({...draft,date:e.target.value})}/>{errors.date&&<small className="error">{errors.date}</small>}</label><ActivityPicker value={draft.category} recent={recent} error={errors.category} onChange={category => setDraft({...draft, category, distance: "", weight: ""})}/><label>Duration <small>({MIN_ACTIVITY_MINUTES}–600 minutes)</small><input type="number" min={MIN_ACTIVITY_MINUTES} max="600" step="1" placeholder="e.g. 30" value={draft.duration} onChange={e=>setDraft({...draft,duration:e.target.value})}/>{errors.duration&&<small className="error">{errors.duration}</small>}
         {longSession(draft) && Number(draft.duration)<=600 && <small>Check the duration. You’ll be asked to confirm this long session.</small>}</label><label>Energy after activity<select value={draft.energy} onChange={e=>setDraft({...draft,energy:e.target.value})}>{[1,2,3,4,5].map(x=><option key={x} value={x}>{x} — {['','Low','A little low','Okay','Good','Great'][x]}</option>)}</select>{errors.energy&&<small className="error">{errors.energy}</small>}</label>
@@ -292,7 +299,7 @@ function App() {
   {page==='Achievements' && <Achievements records={records}
     badges={<MilestonePanel activities={data.activities} goal={data.goal}/>}/>}
   {page==='Reminders' && <Reminders settings={data.reminders} onSave={reminders => setData(current => ({...current, reminders}))}/>}
-  {page==='Settings'&&<section className="panel form-panel"><span className="eyebrow">PREFERENCES</span><h2>Theme and display</h2><p className="muted">Pick a color scheme, then choose how it appears on this device.</p><div className="palette-picker"><button className={data.theme.scheme==='blue'?'palette-choice chosen':'palette-choice'} onClick={()=>setData(s=>({...s,theme:{...s.theme,scheme:'blue'}}))}><span className="palette-swatch blue-swatch"/><b>Graphite and electric blue</b></button><button className={data.theme.scheme==='amber'?'palette-choice chosen':'palette-choice'} onClick={()=>setData(s=>({...s,theme:{...s.theme,scheme:'amber'}}))}><span className="palette-swatch amber-swatch"/><b>Black and amber</b></button></div><div className="mode-picker"><b>Display mode</b><div>{['light','dark','system'].map(mode=><button key={mode} className={data.theme.mode===mode?'mode-choice chosen':'mode-choice'} onClick={()=>setData(s=>({...s,theme:{...s.theme,mode}}))}>{mode[0].toUpperCase()+mode.slice(1)}</button>)}</div></div><FeedbackSettings/><div className="sample-controls"><div><b>Demo activities</b><p className="muted">Load nine sample sessions, then choose Walking in the session timer to try the beat.</p></div><div className="form-actions"><button className="secondary" onClick={addSampleData}>Add sample data</button><button className="secondary" onClick={clearSampleData} disabled={!data.activities.some(a=>a.id.startsWith('sample-'))}>Clear sample data</button></div></div><div className="privacy"><b>Your data stays here</b><p>Rytmo saves activity entries in this browser only. Use fictional sample data and never enter private health details.</p></div></section>}
+  {page==='Settings'&&<section className="panel form-panel"><span className="eyebrow">PREFERENCES</span><h2>Theme and display</h2><p className="muted">Pick a color scheme, then choose how it appears on this device.</p><div className="palette-picker"><button className={data.theme.scheme==='blue'?'palette-choice chosen':'palette-choice'} onClick={()=>setData(s=>({...s,theme:{...s.theme,scheme:'blue'}}))}><span className="palette-swatch blue-swatch"/><b>Graphite and electric blue</b></button><button className={data.theme.scheme==='amber'?'palette-choice chosen':'palette-choice'} onClick={()=>setData(s=>({...s,theme:{...s.theme,scheme:'amber'}}))}><span className="palette-swatch amber-swatch"/><b>Black and amber</b></button></div><div className="mode-picker"><b>Display mode</b><div>{['light','dark','system'].map(mode=><button key={mode} className={data.theme.mode===mode?'mode-choice chosen':'mode-choice'} onClick={()=>setData(s=>({...s,theme:{...s.theme,mode}}))}>{mode[0].toUpperCase()+mode.slice(1)}</button>)}</div></div><FeedbackSettings volume={volume} onVolume={changeVolume}/><div className="sample-controls"><div><b>Demo activities</b><p className="muted">Load nine sample sessions, then choose Walking in the session timer to try the beat.</p></div><div className="form-actions"><button className="secondary" onClick={addSampleData}>Add sample data</button><button className="secondary" onClick={clearSampleData} disabled={!data.activities.some(a=>a.id.startsWith('sample-'))}>Clear sample data</button></div></div><div className="privacy"><b>Your data stays here</b><p>Rytmo saves activity entries in this browser only. Use fictional sample data and never enter private health details.</p></div></section>}
   </main></div>
 }
 createRoot(document.getElementById('root')).render(<App/>);
