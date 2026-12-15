@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {tempoHistory} from '../src/tempo.js';
 
+// Give the demo and personal walks different paces so the test catches accidental mixing.
 const walks=Array.from({length:6},(_,i)=>({id:'sample-'+i,date:'2026-12-01',category:'Walking',distance:3,duration:30}));
 const own=walks.map((a,i)=>({...a,id:'own-'+i,duration:36}));
 

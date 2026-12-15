@@ -58,6 +58,7 @@ const newId = () =>
   globalThis.crypto?.randomUUID
     ? globalThis.crypto.randomUUID()
     : 'id-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
+// Move by local calendar days so a clock change cannot shift a session to another date.
 const shiftKey = (key, amount) => {
   const [y, m, d] = key.split('-').map(Number);
   const date = new Date(y, m - 1, d);
@@ -129,6 +130,7 @@ function StreakHero({ activities, goal, minutes, end = todayKey(), onAddDay, onG
   const [editingGoal, setEditingGoal] = useState(false);
   const week = weekEntries(activities, end);
   const Goal = onGoal ? 'button' : 'div';
+  // The chain shows 14 days. Add every session on each date to choose its colour.
   const chain = Array.from({ length: 14 }, (_, i) => {
     const date = shiftKey(end, i - 13);
     return {
@@ -136,8 +138,11 @@ function StreakHero({ activities, goal, minutes, end = todayKey(), onAddDay, onG
       minutes: activities.filter((a) => a.date === date).reduce((n, a) => n + a.duration, 0),
     };
   });
+  // A date appears only once in a Set, even if the user logged three sessions that day.
+  // Count the full history so a streak can grow beyond the 14 visible days.
   const active = new Set(activities.map((a) => a.date));
   let streak = 0;
+  // If today is still empty, start with yesterday. Stop at the first missing day.
   let offset = active.has(end) ? 0 : 1;
   while (active.has(shiftKey(end, -offset))) {
     streak++;
@@ -215,11 +220,14 @@ function StreakHero({ activities, goal, minutes, end = todayKey(), onAddDay, onG
     </section>
   );
 }
+// The week rolls forward each day. For example, on Dec 15 we include Dec 9 through Dec 15.
+// The replay passes its own end date so it can reuse the same calculation.
 function weekEntries(entries, end = todayKey()) {
   const start = shiftKey(end, -6);
   return entries.filter((a) => a.date >= start && a.date <= end);
 }
 
+// Refresh the dashboard at local midnight or when the user returns to a sleeping tab.
 function useLocalDay() {
   const [day, setDay] = useState(todayKey);
   useEffect(() => {
@@ -236,6 +244,7 @@ function useLocalDay() {
   return day;
 }
 
+// For an empty log, count from the first visit. Remember the last reminder date across reloads.
 function useActivityReminder(day, latestDate, enabled, frequency, notify) {
   useEffect(() => {
     const firstVisitKey = STORAGE_KEY + '-first-visit';
@@ -261,6 +270,8 @@ function useActivityReminder(day, latestDate, enabled, frequency, notify) {
     return () => document.removeEventListener('visibilitychange', remind);
   }, [day, latestDate, enabled, frequency, notify]);
 }
+// The two dashboard messages use separate inputs. The latest activity sets the first message,
+// while the difference between the weekly goal and logged minutes sets the second.
 function getSmartAlerts({ activityCount, since, minutes, goal }) {
   let activityMessage;
   if (!activityCount) activityMessage = 'Log your first activity to get started.';
@@ -279,6 +290,7 @@ function getSmartAlerts({ activityCount, since, minutes, goal }) {
 const TIMER_STORAGE_KEY = 'fitstreak-timer-v1';
 const MAX_TIMER_MS = 600 * 60_000;
 const emptyTimer = () => ({ status: 'idle', elapsedMs: 0, startedAt: null, category: CATEGORIES[0] });
+// Restore a saved session paused so time spent away from the app does not count as exercise.
 function readTimer() {
   try {
     const saved = JSON.parse(store.get(TIMER_STORAGE_KEY) || 'null');
@@ -310,6 +322,7 @@ function ActivityTimer({ away, notify, volume, entries, onReview, hydration, rec
         setTimer((current) => {
           if (current.status !== 'running') return current;
           const now = Date.now();
+          // A browser may delay a timer callback. Measure the actual time since the last update.
           const nextElapsed = Math.min(
             MAX_TIMER_MS,
             current.elapsedMs + Math.max(0, now - current.startedAt),
@@ -339,6 +352,7 @@ function ActivityTimer({ away, notify, volume, entries, onReview, hydration, rec
   const finish = () => {
     const runningMs = timer.status === 'running' ? Math.max(0, Date.now() - timer.startedAt) : 0;
     const measuredMs = Math.min(MAX_TIMER_MS, timer.elapsedMs + runningMs);
+    // Count completed minutes only. At 1:59 the timer pauses for the warning. At 2:00 review opens.
     const minutes = Math.floor(measuredMs / 60_000);
     tap();
     setTimer({ ...timer, status: 'paused', elapsedMs: measuredMs, startedAt: null });
@@ -463,6 +477,8 @@ function ActivityTimer({ away, notify, volume, entries, onReview, hydration, rec
     </article>
   );
 }
+// Start here to trace a session. App owns the saved data and a separate, editable draft.
+// Follow saveActivity to see how a valid draft becomes a history entry.
 function App() {
   const [volume, setVolume] = useState(readVolume);
   function changeVolume(value) {
@@ -477,6 +493,7 @@ function App() {
   useEffect(() => {
     store.set('rytmo-intro', 'seen');
   }, []);
+  // React calls readSaved when App first opens. Later changes come from setData.
   const [data, setData] = useState(readSaved),
     [page, setPage] = useState('Overview'),
     [draft, setDraft] = useState(emptyDraft),
@@ -521,6 +538,7 @@ function App() {
   const [storageFailed, setStorageFailed] = useState(false);
   useEffect(() => {
     // Leave the original history untouched until the user changes it.
+    // localStorage stores text, so we turn the data into JSON. readSaved converts it back.
     if (data !== initialData.current) setStorageFailed(!store.set(STORAGE_KEY, JSON.stringify(data)));
     else setStorageFailed(store.get('rytmo-intro') !== 'seen');
   }, [data]);
@@ -540,6 +558,8 @@ function App() {
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [page]);
+  // Derive the numbers from the log so edits, deletions and Undo update the same dashboard.
+  // Records use the whole history. Weekly totals use just the seven dates ending today.
   const records = useMemo(() => bestPaces(data.activities), [data.activities]);
   const recent = useMemo(() => recentActivities(data.activities), [data.activities]);
   const week = useMemo(() => weekEntries(data.activities, day), [data.activities, day]);
@@ -566,6 +586,7 @@ function App() {
     data.reminders.days,
     setBanner,
   );
+  // Apply search and date filters only to the log view. They should never change the weekly goal.
   const filtered = [...data.activities]
     .filter(
       (a) =>
@@ -662,9 +683,11 @@ function App() {
     setNotice('Sample activities cleared');
     setTimeout(() => setNotice(''), 2500);
   }
+  // Manual logging and timer review share this validation so both follow the same rules.
   function saveActivity(event) {
     event.preventDefault();
     const e = {};
+    // JavaScript can turn February 31 into a March date. Check that the date comes back unchanged.
     const date = new Date(`${draft.date}T12:00:00`);
     if (!draft.date || todayKey(date) !== draft.date || draft.date > todayKey())
       e.date = 'Enter a valid date that is today or earlier.';
@@ -686,6 +709,7 @@ function App() {
       tap([12, 45, 12]);
       return;
     }
+    // The second click confirms this exact draft. Editing any field creates a fresh draft.
     if (longSession(draft) && longCheck !== draft) {
       setLongCheck(draft);
       return;
@@ -701,10 +725,12 @@ function App() {
     else delete record.distance;
     if (hasWeight(draft)) record.weight = Number(draft.weight);
     else delete record.weight;
+    // An edit keeps the original ID and position. New entries go first so same-day logs stay newest first.
     const activities = editing
       ? data.activities.map((a) => (a.id === editing ? record : a))
       : [record, ...data.activities];
     const total = weekEntries(activities, day).reduce((sum, a) => sum + a.duration, 0);
+    // Compare the old and new totals before updating React so an existing badge does not celebrate again.
     const unlocked = newAwards(data.activities, activities, data.goal, minutes, total);
     feedback(unlocked.length > 0);
     setAwards(unlocked.length ? unlocked : null);
@@ -740,6 +766,7 @@ function App() {
     setUndo({ index, entry: data.activities[index] });
     setData((s) => ({ ...s, activities: s.activities.filter((a) => a.id !== id) }));
   }
+  // Reinsert only the deleted entry so Undo preserves other changes made since deletion.
   function restoreDeleted() {
     setData((s) => {
       if (s.activities.some((a) => a.id === undo.entry.id)) return s;

@@ -4,6 +4,7 @@ import { CATEGORIES, durationChecks, longSession, validWeight, distanceError, be
 
 for (const [category,limit] of [['Walking',9],['Running',20],['Cycling',30],['Swimming',5],['Cricket',8],['Football',12],['Basketball',10],['Badminton',8],['Tennis',8]]) {
   test(category + ' accepts its speed limit and rejects faster sessions', () => {
+    // In half an hour, the maximum distance is half the speed limit. Test it and one metre beyond it.
     const entry = {category, duration:30, distance:limit/2};
     const fast = {...entry, distance:entry.distance+0.001};
     assert.equal(distanceError(entry),'');

@@ -11,6 +11,7 @@ function unlock() {
   if (audio.state!=='running') audio.resume().catch(()=>{});
   return audio;
 }
+// The browser creates one tone from a waveform. Raising and lowering its volume gives it a short, soft edge.
 function tone(output,at,hz,length,gain,type='sine',end=hz) {
   const ctx=output.context, osc=ctx.createOscillator(), env=ctx.createGain();
   osc.type=type;
@@ -55,11 +56,14 @@ function startLoop(ctx,settings,metronome) {
   bus.gain.value=settings.current.volume/100;
   bus.connect(ctx.destination);
   let step=0, next=ctx.currentTime+.04;
+  // Queue sounds slightly ahead using the audio clock. This keeps the spacing steady between timer callbacks.
   function schedule(){
     const {bpm,volume}=settings.current;
     bus.gain.setTargetAtTime(volume/100,ctx.currentTime,.02);
     if(next<ctx.currentTime) next=ctx.currentTime+.02;
     while(next<ctx.currentTime+.13){
+      // One beat lasts 60 / BPM seconds. The metronome clicks once per beat.
+      // The layered beat uses half that interval so it can add sounds between steps.
       if(metronome){
         tone(bus,next,1250,.055,.38,'sine',850);
         next+=60/bpm;

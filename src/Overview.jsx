@@ -6,6 +6,7 @@ export function insights(entries, day, minutes, goal) {
   let prior = 0;
   for (const a of entries) {
     const ago = calendarGap(a.date, day);
+    // Today is day zero. Days 7 through 13 form the previous week, with no overlap.
     if (ago >= 7 && ago < 14) prior += a.duration;
     totals.set(a.date, (totals.get(a.date) || 0) + a.duration);
   }

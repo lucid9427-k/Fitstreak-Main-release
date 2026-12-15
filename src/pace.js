@@ -63,6 +63,7 @@ export function distanceError(entry) {
   if (!Number.isInteger(duration) || duration < 2 || duration > 600) return 'Check the duration in minutes.';
   const distance = Number(entry.distance);
   const limit = speedLimits[entry.category];
+  // Convert minutes to hours before multiplying by km/h. At 9 km/h, 30 minutes allows 4.5 km.
   if (distance > limit * duration / 60) {
     const speed = distance * 60 / duration;
     const average = speed.toFixed(1) === limit.toFixed(1) ? `over ${limit}` : speed.toFixed(1);
@@ -74,6 +75,7 @@ export function distanceError(entry) {
 export function pace(entry) {
   if (!usesPace(entry.category)) return (entry.distance * 60 / entry.duration).toFixed(1) + ' km/h';
   const swim = entry.category === 'Swimming';
+  // There are ten 100 m lengths in a kilometre. Swimmers see time per length, runners and walkers per km.
   const seconds = Math.round(entry.duration * 60 / (entry.distance * (swim ? 10 : 1)));
   return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0') + (swim ? ' min/100 m' : ' min/km');
 }
@@ -83,6 +85,7 @@ export function bestPaces(entries) {
   for (const entry of entries) {
     if (!hasDistance(entry) || distanceError(entry)) continue;
     const previous = best.get(entry.category);
+    // A faster session takes fewer minutes per kilometre. Compare before rounding the display value.
     if (!previous || entry.duration / entry.distance < previous.duration / previous.distance) {
       best.set(entry.category, entry);
     }

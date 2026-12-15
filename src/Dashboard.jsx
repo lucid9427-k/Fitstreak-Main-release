@@ -11,6 +11,7 @@ const names = {
 const defaults = ['rhythm', 'alerts', 'timer', 'milestones', 'chart'];
 const layoutKey = 'rytmo-overview-order-v1';
 
+// Keep saved cards in the chosen order, skip retired cards and append any new ones.
 function readOrder() {
   try {
     const saved = JSON.parse(localStorage.getItem(layoutKey));

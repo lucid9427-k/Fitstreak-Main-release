@@ -1,6 +1,7 @@
 import { distanceError, hasDistance, hasWeight, validWeight, pace } from './pace.js';
 
 export function calendarGap(start, end) {
+  // Convert both calendar dates to day numbers so daylight saving changes do not affect the gap.
   const utcDay = key => {
     const [year, month, day] = key.split('-').map(Number);
     return Date.UTC(year, month - 1, day) / 86400000;
@@ -53,6 +54,8 @@ function extraBadges(entries) {
     const previous = best.get(category);
     if (previous && value <= previous) continue;
     best.set(category, value);
+    // The first record sets a baseline. A medal requires at least 5% improvement.
+    // The tiny allowance covers rounding errors when a result lands exactly on the threshold.
     if (!previous || value / previous + 1e-12 < 1.05) continue;
     records.push({
       date, tier:'Gold', key: 'pr-' + entry.id,
@@ -83,6 +86,7 @@ function extraBadges(entries) {
 }
 
 export function milestones(entries, goal) {
+  // Group sessions by date so a second session adds minutes without adding another active day.
   const totals = new Map();
   for (const entry of entries) {
     totals.set(entry.date, (totals.get(entry.date) || 0) + entry.duration);
@@ -92,6 +96,8 @@ export function milestones(entries, goal) {
   let minutes = 0;
   let mostDays = 0;
   let mostMinutes = 0, rhythm, weekly, comeback;
+  // Slide a seven-day window through the history. Add the newest day and remove days that fall out.
+  // Keep the first qualifying date so a past achievement survives a quieter week.
   for (const [index, date] of dates.entries()) {
     minutes += totals.get(date);
     while (calendarGap(dates[first], date) >= 7) {

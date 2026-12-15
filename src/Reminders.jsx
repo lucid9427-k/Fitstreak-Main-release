@@ -2,11 +2,13 @@ import React, { useEffect, useRef, useState } from 'react';
 
 export const defaultReminders = { days: 2, enabled: true, hydration: true };
 
+// Wait for both a long enough break and a full reminder interval since the previous nudge.
 export function reminderDue(inactiveDays, daysSinceAlert, frequency) {
   return inactiveDays >= frequency && daysSinceAlert >= frequency;
 }
 
 export function useHydration(timer, enabled, notify) {
+  // Count completed 20-minute blocks of active time. Only crossing into a new block triggers a reminder.
   const interval = Math.floor(timer.elapsedMs / 1_200_000);
   const previous = useRef(interval);
   useEffect(() => {

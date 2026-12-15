@@ -1,9 +1,11 @@
 import { CATEGORIES } from './pace.js';
 
+// Use the date on the user’s device. Near midnight the UTC date can be a day ahead or behind.
 export const todayKey = (date = new Date()) => `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
 
 // Ignore saved entries that are missing the fields the app relies on.
 export function restoreActivities(entries) {
+  // Each ID represents one saved activity. Skipping duplicate IDs prevents double-counting.
   const seen = new Set();
   const restored = [];
   for (const a of entries) {
@@ -23,6 +25,7 @@ export function restoreActivities(entries) {
   return restored;
 }
 
+// 299 out of 300 rounds to 100%. Keep it at 99% until all required minutes are logged.
 export function goalPercent(minutes, goal) {
   return minutes >= goal ? 100 : Math.min(99, Math.round(minutes / goal * 100));
 }

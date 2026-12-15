@@ -25,6 +25,7 @@ export function ComebackChain({ chain, activities, end, onAddDay }) {
   const datesLogged = [...new Set(activities.map((a) => a.date))].sort();
   const gaps = new Map();
   datesLogged.slice(1).forEach((date, i) => {
+    // A Monday session followed by a Friday session leaves three full days without activity.
     const quietDays = calendarGap(datesLogged[i], date) - 1;
     if (quietDays >= 3) gaps.set(date, quietDays);
   });
@@ -114,6 +115,7 @@ export function ComebackChain({ chain, activities, end, onAddDay }) {
   );
 }
 
+// Replay uses fictional entries and a changing end date. It never writes to the user’s log.
 export function WeekReplay({ Hero, weekEntries, getSmartAlerts, onExit }) {
   const dialogRef = useRef(null);
   useEffect(() => {
