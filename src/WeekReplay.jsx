@@ -1,3 +1,5 @@
+import { TrailMap } from './TrailMap.jsx';
+import { DayLog } from './DayLog.jsx';
 import { tap } from './feedback.js';
 import React, { useEffect, useRef, useState } from 'react';
 
@@ -77,39 +79,7 @@ export function ComebackChain({ chain, activities, end, onAddDay }) {
       </div>
       <small>Select a day for details.{hasMarker && ' A dot marks a comeback.'}</small>
       {detail && (
-        <section key={selected} className="day-log" aria-label="Selected day">
-          <div className="day-log-heading">
-            <h3>
-              {new Date(selected + 'T12:00:00').toLocaleDateString('en', {
-                weekday: 'long',
-                month: 'short',
-                day: 'numeric',
-              })}
-            </h3>
-            <strong>{detail.minutes} min</strong>
-          </div>
-          {gaps.has(selected) && <p>First session after {gaps.get(selected)} quiet days.</p>}
-          {entries.length ? (
-            <ul>
-              {entries.map((entry) => (
-                <li key={entry.id || entry.category}>
-                  <div>
-                    <b>{entry.category}</b>
-                    {entry.note && <small>{entry.note}</small>}
-                  </div>
-                  <span>{entry.duration} min</span>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p>No activity logged for this day.</p>
-          )}
-          {onAddDay && (
-            <button type="button" className="secondary" onClick={() => onAddDay(selected)}>
-              Log activity for this day
-            </button>
-          )}
-        </section>
+        <DayLog detail={detail} entries={entries} quietDays={gaps.get(selected)} onAddDay={onAddDay} />
       )}
     </>
   );
@@ -123,6 +93,7 @@ export function WeekReplay({ Hero, weekEntries, getSmartAlerts, onExit }) {
     dialog.showModal();
     return () => dialog.close();
   }, []);
+  const [trail, setTrail] = useState(true);
   const [day, setDay] = useState(0);
   const [playing, setPlaying] = useState(
     () => !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
@@ -185,6 +156,9 @@ export function WeekReplay({ Hero, weekEntries, getSmartAlerts, onExit }) {
           >
             {day === 6 ? 'Replay again' : playing ? 'Pause replay' : 'Play replay'}
           </button>
+          <button className="quiet" onClick={() => setTrail(!trail)}>
+            {trail ? 'Show chain' : 'Show trail'}
+          </button>
           {day < dates.length - 1 && (
             <button className="secondary" onClick={() => step(day + 1)}>
               Next day
@@ -192,7 +166,18 @@ export function WeekReplay({ Hero, weekEntries, getSmartAlerts, onExit }) {
           )}
         </div>
       </div>
-      <Hero activities={activities} goal={150} minutes={minutes} end={end} replay />
+      {trail ? (
+        <TrailMap
+          activities={activities}
+          goal={150}
+          today={end}
+          end={dates[6]}
+          weekEntries={weekEntries}
+          replay
+        />
+      ) : (
+        <Hero activities={activities} goal={150} minutes={minutes} end={end} replay />
+      )}
       <article className="panel">
         <h3>Your week so far</h3>
         {getSmartAlerts({

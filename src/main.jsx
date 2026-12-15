@@ -1,3 +1,4 @@
+import { TrailButton } from './TrailMap.jsx';
 import '@fontsource-variable/space-grotesk/index.css';
 import '@fontsource-variable/instrument-sans/index.css';
 import { Sheet, GoalForm, Notice } from './Controls.jsx';
@@ -155,7 +156,9 @@ function StreakHero({ activities, goal, minutes, end = todayKey(), onAddDay, onG
         <div className="chain-days">
           <div className="chain-heading">
             <b>Recent rhythm</b>
-            <span>Last 14 days</span>
+            {onAddDay ? (
+              <TrailButton activities={activities} today={end} goal={goal} onAddDay={onAddDay} weekEntries={weekEntries} />
+            ) : <span>Last 14 days</span>}
           </div>
           <ComebackChain chain={chain} activities={activities} end={end} onAddDay={onAddDay} />
         </div>

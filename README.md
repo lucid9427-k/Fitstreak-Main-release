@@ -36,6 +36,14 @@ Both views show the same fictional week.
 
 Open **More insights** under the two weekly alerts for extra activity patterns.
 
+## Trail map
+
+Open **Overview → Recent rhythm → Trail map**. The first visit opens a short guide at level 1. Start the climb or skip to today. Later visits play the climb automatically unless reduced motion is on. Use **Trail guide** to revisit the introduction. Select a numbered day to inspect its sessions or add one. **Back to chain** returns to the compact view.
+
+The trail uses the same 14 local dates as the chain. The daily target is the weekly goal divided by seven, rounded up. At a 150-minute goal, 22, 33 and 44 minutes earn one, two and three stars. Shorter valid sessions still count toward a streak. Gates on days 7 and 14 use the seven days ending at each gate. Flags mark earned milestones and dotted shortcuts mark comebacks. Edits, deletions and goal changes recalculate the trail without storing separate scores.
+
+**Replay sample** moves through a fixed fictional week, with upcoming days locked. Reduced motion turns off autoplay by default and removes movement effects. The map and explorer use original inline SVG.
+
 ## Walking and running rhythm
 
 Open **Overview → Track a session** and choose **Walking** or **Running**. With sample data loaded, choose Walking, tap **Enable the beat for this walk**, then **Start timer**. The six sample walks average 10:00 min/km and suggest 120 BPM. Enable the beat before starting or tap **Play beat** while timing. For **Running**, switch between **Beat** and **Metronome** before or during a run. The metronome clicks once per beat at the displayed BPM. Rytmo remembers the running sound on this device. The beat, bass and melody are generated locally with the Web Audio API. Drag the tempo slider from 80 to 210 BPM or use − and + for five-BPM steps. In **Settings → Sound and touch**, adjust beat and metronome volume (70% by default). Changes apply during playback and are saved in this browser. Pausing the timer pauses the beat. Keep the page in the foreground for reliable playback.

@@ -1,0 +1,541 @@
+.trail-launch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 15px;
+  border-radius: 30px;
+  background: var(--accent-soft);
+  color: var(--accent-dark);
+  font-size: 15px;
+}
+.trail-launch:hover {
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.trail-dialog {
+  width: min(940px, 96vw);
+  max-height: 94dvh;
+  padding: 0;
+  overflow: auto;
+}
+.trail-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 20px;
+}
+.trail-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.45fr) minmax(300px, 1fr);
+  --sky: #182750;
+  --far: #526b9e;
+  --ridge: #234672;
+  --land: #133752;
+  --canopy: #0a233d;
+  --rock: #658099;
+  --snow: #bfdff8;
+  --sun: #ffdc80;
+  --edge: #0e263e;
+  --road: #5585a0;
+  --paint: #d4eef5;
+  --disc: #284860;
+  --cap: #86a6bc;
+  --lit: #6fe6c4;
+  --ink: #13263a;
+  --glint: #fff4c2;
+}
+[data-scheme='amber'] .trail-layout {
+  --sky: #472840;
+  --far: #aa5d52;
+  --ridge: #733d40;
+  --land: #4b3039;
+  --canopy: #2f2130;
+  --rock: #bc7d6b;
+  --snow: #ffe0ad;
+  --edge: #301c2b;
+  --road: #ae755e;
+  --paint: #ffe2bb;
+  --disc: #674042;
+  --cap: #bb8e81;
+  --lit: #ffb347;
+}
+[data-theme='light'] .trail-layout {
+  --sky: #89cdf2;
+  --far: #80b1da;
+  --ridge: #5390ad;
+  --land: #ceeddb;
+  --canopy: #539f93;
+  --edge: #78aea2;
+  --road: #fff3cd;
+  --paint: #b39158;
+  --snow: #fff;
+}
+[data-theme='light'][data-scheme='amber'] .trail-layout {
+  --sky: #ffbe84;
+  --far: #ef9567;
+  --ridge: #c7604e;
+  --land: #ffe1ae;
+  --canopy: #c97c49;
+  --edge: #bd8055;
+  --road: #fff6da;
+  --paint: #c18548;
+  --sun: #fffad4;
+}
+.trail-scroll {
+  height: min(70dvh, 690px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--rock) var(--land);
+}
+.trail-world {
+  height: 1750px;
+  position: relative;
+  background: var(--sky);
+  overflow: hidden;
+  isolation: isolate;
+}
+.trail-scene,
+.trail-route {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.trail-route path {
+  fill: none;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.trail-stop,
+.trail-traveller {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 64px;
+  height: 60px;
+}
+.trail-stop {
+  padding: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: white;
+}
+.trail-disc {
+  width: 56px;
+  height: 47px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(var(--cap), var(--disc));
+  border: 3px solid var(--cap);
+  box-shadow:
+    0 6px 0 var(--edge),
+    0 11px 14px #07142950,
+    inset 0 4px 0 #ffffff40;
+  font: 700 23px var(--display);
+  text-shadow: 0 1px 3px var(--ink);
+}
+.trail-stop:is(.done, .today) .trail-disc {
+  background: linear-gradient(var(--glint), var(--lit) 62%);
+  border-color: var(--glint);
+  color: var(--ink);
+  text-shadow: none;
+}
+.trail-stop[aria-pressed='true'],
+.trail-stop:focus-visible {
+  outline: 3px solid var(--sun);
+  outline-offset: 4px;
+}
+.trail-stop:hover .trail-disc {
+  transform: translateY(-3px);
+}
+.trail-date {
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 9px);
+  transform: translateX(-50%);
+  color: white;
+  background: var(--ink);
+  padding: 2px 9px;
+  border-radius: 12px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.trail-traveller {
+  pointer-events: none;
+  z-index: 2;
+}
+.trail-explorer {
+  width: 78px;
+  position: absolute;
+  bottom: 43px;
+  left: -7px;
+  filter: drop-shadow(0 4px 4px #08142655);
+}
+.trail-info {
+  padding: 22px;
+  max-height: min(70dvh, 690px);
+  overflow: auto;
+}
+.trail-kicker {
+  color: var(--accent-dark);
+}
+.trail-info .day-log {
+  margin-top: 10px;
+}
+.trail-info .day-log h3 {
+  font-size: 18px;
+}
+.trail-info .day-log button {
+  width: 100%;
+  margin-top: 12px;
+}
+@media (max-width: 800px) {
+  .chain-panel .chain-heading {
+    display: flex;
+    justify-content: space-between;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  .chain-heading .trail-launch {
+    font-size: 13px;
+    padding: 0 10px;
+    gap: 5px;
+  }
+}
+@media (max-width: 700px) {
+  .trail-dialog {
+    width: 100%;
+    max-width: 100vw;
+    max-height: 100dvh;
+    height: 100dvh;
+    border: none;
+    border-radius: 0;
+  }
+  .trail-header {
+    padding: 10px 12px;
+  }
+  .trail-header h2 {
+    font-size: 21px;
+  }
+  .trail-header button {
+    font-size: 14px;
+  }
+  .trail-layout {
+    display: flex;
+    flex-direction: column;
+    height: calc(100dvh - 68px);
+  }
+  .trail-scroll {
+    height: auto;
+    flex: 1;
+    min-height: 180px;
+  }
+  .trail-info {
+    max-height: 42dvh;
+    padding: 12px 14px calc(12px + env(safe-area-inset-bottom));
+  }
+  .trail-info .day-log {
+    padding: 9px 12px;
+  }
+  .trail-info .day-log ul {
+    margin: 4px 0;
+  }
+}
+
+.trail-world::before {
+  content: '';
+  position: absolute;
+  top: 39px;
+  left: 78%;
+  transform: translateX(-50%);
+  width: 72px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--sun);
+  box-shadow:
+    0 0 0 12px color-mix(in srgb, var(--sun) 20%, transparent),
+    0 0 0 30px color-mix(in srgb, var(--sun) 10%, transparent);
+}
+.trail-stars {
+  display: inline-flex;
+  align-items: center;
+  background: var(--ink);
+  border-radius: 20px;
+  padding: 4px 6px;
+  gap: 1px;
+}
+.trail-stop .trail-stars,
+.trail-return,
+.trail-cup {
+  position: absolute;
+  left: calc(100% + 12px);
+  top: 50%;
+  transform: translateY(-50%);
+}
+.trail-stop[data-side='left'] .trail-stars,
+.trail-stop[data-side='left'] .trail-return {
+  left: auto;
+  right: calc(100% + 12px);
+}
+.trail-stop[data-side='left'] .trail-cup {
+  right: auto;
+  left: calc(100% + 11px);
+}
+.trail-cup {
+  left: auto;
+  right: calc(100% + 14px);
+  background: var(--glint);
+  border: 2px solid var(--sun);
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+  box-shadow: 0 4px 0 #845131;
+}
+.trail-stop[data-gate='true'] .trail-disc {
+  border: 4px double var(--sun);
+  width: 64px;
+  height: 54px;
+}
+.trail-stop[data-won='true'] .trail-disc {
+  background: linear-gradient(#fff7b1, #ffb72f);
+  color: var(--ink);
+  text-shadow: none;
+  box-shadow:
+    0 5px 0 #8c5621,
+    0 0 26px #ffce47;
+}
+.trail-stop.locked {
+  opacity: 0.85;
+}
+.trail-return {
+  white-space: nowrap;
+  top: calc(50% + 28px);
+  padding: 2px 6px;
+  border-radius: 10px;
+  background: var(--sun);
+  color: var(--ink);
+  font-size: 12px;
+}
+.trail-shortcut {
+  stroke: var(--sun);
+  stroke-width: 4;
+  stroke-dasharray: 3 10;
+}
+.trail-score,
+.gate-progress {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-bottom: 14px;
+}
+.trail-score strong {
+  font: 650 20px var(--display);
+}
+.gate-progress {
+  margin: 12px 0 0;
+  border: 1px solid var(--border);
+  border-radius: 15px;
+  padding: 14px;
+}
+.gate-progress > div {
+  flex: 1;
+}
+.gate-progress small {
+  display: block;
+  font-size: 13px;
+}
+.trail-info .day-log button {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .trail-burst {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    border-radius: 50%;
+    border: 5px solid var(--sun);
+    animation: trail-flash 0.75s ease-out both;
+  }
+  @keyframes trail-flash {
+    to {
+      transform: scale(2.3);
+      opacity: 0;
+    }
+  }
+  .trail-explorer {
+    animation: trail-bob 3.2s ease-in-out infinite;
+  }
+  @keyframes trail-bob {
+    50% {
+      transform: translateY(-4px);
+    }
+  }
+}
+@media (max-width: 700px) {
+  .trail-score {
+    float: right;
+    margin: 0;
+  }
+  .trail-score strong {
+    font-size: 14px;
+  }
+  .trail-score .trail-stars {
+    display: none;
+  }
+  .gate-progress {
+    margin-top: 7px;
+    padding: 7px 10px;
+    font-size: 14px;
+  }
+  .gate-progress small {
+    font-size: 12px;
+  }
+  .trail-info .day-log h3 {
+    font-size: 16px;
+  }
+  .trail-info .day-log {
+    margin-top: 6px;
+  }
+  .trail-info .day-log button {
+    margin-top: 5px;
+  }
+}
+
+.trail-prizes {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+.trail-prizes span {
+  color: var(--accent-dark);
+  background: var(--soft);
+  font-size: 13px;
+  border-radius: 8px;
+  padding: 5px 9px;
+  font-weight: 650;
+}
+.trail-guide {
+  margin-top: 14px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.trail-guide summary {
+  min-height: 44px;
+  line-height: 44px;
+  color: var(--accent-dark);
+  font-weight: 650;
+}
+.trail-guide > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 9px 0;
+}
+.trail-guide summary:focus-visible {
+  outline: 2px solid var(--accent);
+}
+.trail-stop.missed .trail-disc {
+  background: var(--disc);
+}
+.trail-stop.today .trail-disc {
+  box-shadow:
+    0 5px 0 var(--edge),
+    0 0 20px var(--sun);
+}
+.trail-stop.today[data-won='true'] .trail-disc {
+  background: linear-gradient(#fff7b1, #ffb72f);
+}
+.replay-dialog .trail-layout {
+  margin: 10px 0;
+  overflow: hidden;
+  border-radius: 17px;
+  background: var(--surface);
+}
+.replay-dialog .trail-scroll,
+.replay-dialog .trail-info {
+  height: min(52dvh, 520px);
+}
+.replay-dialog .trail-info {
+  overflow: auto;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .replay-dialog .trail-scroll {
+    scroll-behavior: smooth;
+  }
+  .replay-dialog .trail-traveller {
+    transition:
+      top 0.55s ease-in-out,
+      left 0.55s ease-in-out;
+  }
+}
+@media (max-width: 700px) {
+  .replay-dialog .trail-layout {
+    height: auto;
+  }
+  .replay-dialog .trail-scroll {
+    flex: none;
+    height: 44dvh;
+  }
+  .replay-dialog .trail-info {
+    height: auto;
+    max-height: 30dvh;
+  }
+  .replay-dialog .replay-controls p {
+    margin-top: 4px;
+    font-size: 14px;
+  }
+  .replay-dialog .replay-controls .timer-actions {
+    margin-top: 6px;
+  }
+  .replay-dialog .timer-actions button {
+    padding: 6px;
+    font-size: 12px;
+  }
+}
+
+.trail-intro h3 {
+  font-size: clamp(21px, 2vw, 28px);
+  margin: 6px 0 12px;
+}
+.trail-intro p {
+  font-size: 16px;
+  line-height: 1.45;
+  margin: 12px 0;
+}
+.trail-intro p b {
+  color: var(--accent-dark);
+}
+.trail-intro > div {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+}
+.trail-intro button,
+.trail-help {
+  font-size: 14px;
+  padding: 8px 12px;
+  min-height: 44px;
+}
+.trail-help {
+  margin-top: 12px;
+}
+.trail-scroll[inert] {
+  overflow: hidden;
+}
+@media (max-width: 700px) {
+  .trail-intro p {
+    font-size: 14px;
+    margin: 8px 0;
+  }
+  .trail-intro > div {
+    margin-top: 10px;
+  }
+}
