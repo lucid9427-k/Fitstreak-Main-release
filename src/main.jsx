@@ -295,7 +295,7 @@ function readTimer() {
 }
 function ActivityTimer({ away, notify, volume, entries, onReview, hydration, recent }) {
   const [timer, setTimer] = useState(readTimer);
-  const [short, setShort] = useState(false);
+  const shortAlert = useRef(null);
   const [expanded, setExpanded] = useState(false);
   const live = timer.status !== 'idle';
   useEffect(() => setExpanded(false), [away]);
@@ -326,6 +326,7 @@ function ActivityTimer({ away, notify, volume, entries, onReview, hydration, rec
     timer.elapsedMs +
     (timer.status === 'running' && timer.startedAt ? Math.max(0, Date.now() - timer.startedAt) : 0);
   const totalSeconds = Math.floor(elapsedMs / 1000);
+  const remainingSeconds = Math.max(0, MIN_ACTIVITY_MINUTES * 60 - totalSeconds);
   const displayTime = `${String(Math.floor(totalSeconds / 60)).padStart(2, '0')}:${String(totalSeconds % 60).padStart(2, '0')}`;
   const pause = () =>
     setTimer((current) => ({
@@ -342,8 +343,8 @@ function ActivityTimer({ away, notify, volume, entries, onReview, hydration, rec
     tap();
     setTimer({ ...timer, status: 'paused', elapsedMs: measuredMs, startedAt: null });
     if (minutes < MIN_ACTIVITY_MINUTES) {
-      setShort(true);
       setExpanded(true);
+      shortAlert.current.showModal();
       return;
     }
     const clearTimer = () => {
@@ -355,7 +356,6 @@ function ActivityTimer({ away, notify, volume, entries, onReview, hydration, rec
   };
   function reset() {
     tap();
-    setShort(false);
     setTimer(emptyTimer());
   }
   return (
@@ -398,7 +398,6 @@ function ActivityTimer({ away, notify, volume, entries, onReview, hydration, rec
             className="primary"
             onClick={() => {
               feedback();
-              setShort(false);
               start();
             }}
             disabled={timer.elapsedMs >= MAX_TIMER_MS}
@@ -417,18 +416,40 @@ function ActivityTimer({ away, notify, volume, entries, onReview, hydration, rec
           </>
         )}
       </div>
+      <dialog
+        ref={shortAlert}
+        role="alertdialog"
+        aria-labelledby="minimum-title"
+        aria-describedby="minimum-message"
+      >
+        <h2 id="minimum-title">Timer paused</h2>
+        <p id="minimum-message">
+          You need at least {MIN_ACTIVITY_MINUTES} minutes to log an activity.
+          {' '}You have {Math.floor(remainingSeconds / 60)}:{String(remainingSeconds % 60).padStart(2, '0')} left.
+        </p>
+        <div className="form-actions">
+          <button type="button" className="secondary" onClick={() => shortAlert.current.close()}>
+            Keep paused
+          </button>
+          <button type="button" className="primary" onClick={() => {
+            shortAlert.current.close();
+            feedback();
+            start();
+          }}>
+            Resume
+          </button>
+        </div>
+      </dialog>
       <p className="timer-hint" role="status">
         {timer.elapsedMs >= MAX_TIMER_MS
           ? 'Maximum 600-minute session reached. Review or reset the timer.'
           : timer.status === 'running'
-            ? timer.elapsedMs < 120000
-              ? 'Review after 2 minutes.'
+            ? remainingSeconds > 0
+              ? `Review after ${MIN_ACTIVITY_MINUTES} minutes.`
               : 'Ready to review.'
-            : timer.status === 'paused' && short
-              ? 'Timer paused. Log after at least 2 minutes. Resume to continue.'
-              : timer.status === 'paused'
-                ? 'Paused'
-                : 'Review before saving.'}
+            : timer.status === 'paused'
+              ? 'Paused'
+              : 'Review before saving.'}
       </p>
       {['Walking', 'Running'].includes(timer.category) && (
         <SessionRhythm
