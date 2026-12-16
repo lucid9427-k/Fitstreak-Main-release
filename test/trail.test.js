@@ -75,3 +75,14 @@ test('three complete quiet days trigger a shortcut even across the trail boundar
   assert.equal(trail[0].comeback, 3);
   assert.equal(trail[3].comeback, 0);
 });
+
+test('day 15 drops only the oldest date from the view and keeps the log intact', () => {
+  const history = buildTrail([], 150, today).map((day) => session(30, day.date));
+  const next = buildTrail(history, 150, '2026-12-16');
+  assert.equal(next[0].date, '2026-12-03');
+  assert.equal(next.at(-1).date, '2026-12-16');
+  assert.equal(next.at(-1).state, 'today');
+  assert.equal(next.filter((day) => day.minutes === 30).length, 13);
+  assert.equal(history.length, 14);
+  assert.equal(history[0].date, '2026-12-02');
+});

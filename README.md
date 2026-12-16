@@ -27,7 +27,7 @@ Both views show the same fictional week.
 
 ## Core features
 
-- **Log a session.** Select a day in the chain or choose Add activity. Use recent activity chips or expand All activities. Choose the date, activity, duration in whole minutes (2–600), energy after activity (1–5) and an optional note of up to 200 characters.
+- **Log a session.** Select a day on the trail or choose Add activity. Use recent activity chips or expand All activities. Choose the date, activity, duration in whole minutes (2–600), energy after activity (1–5) and an optional note of up to 200 characters.
 - **Saved history.** Open Activity log to see the newest dates first. Entries, settings and dashboard order stay in localStorage in this browser on this site. Clearing site data removes them.
 - **Edit and delete.** Changes recalculate totals, charts, records and badges. Use **Undo** within nine seconds to restore the last deleted entry.
 - **Search and filter.** Combine category, inclusive start and end dates, and a search in activity names or notes. The filtered total reflects matching sessions.
@@ -38,9 +38,9 @@ Open **More insights** under the two weekly alerts for extra activity patterns.
 
 ## Trail map
 
-Open **Overview → Recent rhythm → Trail map**. The first visit opens a short guide at level 1. Start the climb or skip to today. Later visits play the climb automatically unless reduced motion is on. Use **Trail guide** to revisit the introduction. Select a numbered day to inspect its sessions or add one. **Back to chain** returns to the compact view.
+The **14-day trail** uses the whole Overview background. Scroll the route to explore earlier days. The robot climbs automatically once per browser when the map first comes into view. Skip to today or use reduced motion to bypass the climb. Select a level to inspect or add sessions. Open **Trail guide** for the star thresholds and markers. If storage is blocked the preference lasts only until reload.
 
-The trail uses the same 14 local dates as the chain. The daily target is the weekly goal divided by seven, rounded up. At a 150-minute goal, 22, 33 and 44 minutes earn one, two and three stars. Shorter valid sessions still count toward a streak. Gates on days 7 and 14 use the seven days ending at each gate. Flags mark earned milestones and dotted shortcuts mark comebacks. Edits, deletions and goal changes recalculate the trail without storing separate scores.
+The trail shows a rolling 14 days. At local midnight the oldest date leaves the view and a new day appears at the summit. Older activities remain in Activity log and streaks can exceed 14 days. The daily target is the weekly goal divided by seven, rounded up. At a 150-minute goal, 22, 33 and 44 minutes earn one, two and three stars. Shorter valid sessions still count toward a streak. Gates on days 7 and 14 use the seven days ending at each gate. Flags mark earned milestones and dotted shortcuts mark comebacks. Edits, deletions and goal changes recalculate the trail without storing separate scores.
 
 **Replay sample** moves through a fixed fictional week, with upcoming days locked. Reduced motion turns off autoplay by default and removes movement effects. The map and explorer use original inline SVG.
 
@@ -56,7 +56,7 @@ Rytmo uses the latest 5–10 sessions with valid distances for the selected acti
 - The trophy cabinet opens on All and shows five tiers, the next target and the first qualifying date in the current activity history. The Platinum comeback medal marks a return after at least three full quiet days.
 - In Settings, enable sound effects or vibration on supported devices. Both are off by default. Vibration gives short taps when navigating, selecting a day, moving cards, adjusting tempo, using timer controls and saving entries. The session beat has its own control.
 
-- Select a day in the 14-day streak chain for its log. A comeback marker follows three or more quiet days. Replay sample shows a fictional week.
+- Select a day in the 14-day trail for its log. A comeback marker follows three or more quiet days. Replay sample shows a fictional week.
 - Choose **Customize layout**, then hold a six-dot handle to rearrange overview cards or tap it to move or reset them. Settings offers two palettes with dark, light and system modes.
 - Time a session, pause or resume, then review it before saving. On other tabs, tap the activity in the mini timer to expand its controls. Reloading restores a paused timer. Optional hydration prompts appear every 20 active minutes.
 - In Settings, set inactivity reminders for 1–7 whole days, default 2. They appear on Overview when due, including on return after a break. There are no background notifications when the site is closed.

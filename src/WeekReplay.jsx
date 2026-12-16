@@ -1,6 +1,4 @@
 import { TrailMap } from './TrailMap.jsx';
-import { DayLog } from './DayLog.jsx';
-import { tap } from './feedback.js';
 import React, { useEffect, useRef, useState } from 'react';
 
 const dates = [
@@ -22,78 +20,14 @@ const sessions = [
 import { calendarGap } from './milestones.js';
 export { calendarGap };
 
-export function ComebackChain({ chain, activities, end, onAddDay }) {
-  const [selected, select] = useState(null);
-  const datesLogged = [...new Set(activities.map((a) => a.date))].sort();
-  const gaps = new Map();
-  datesLogged.slice(1).forEach((date, i) => {
-    // A Monday session followed by a Friday session leaves three full days without activity.
-    const quietDays = calendarGap(datesLogged[i], date) - 1;
-    if (quietDays >= 3) gaps.set(date, quietDays);
-  });
-  const detail = chain.find((day) => day.date === selected);
-  const entries = activities.filter((entry) => entry.date === selected);
-  const hasMarker = chain.some((day) => gaps.has(day.date));
-  return (
-    <>
-      <div className="chain-grid">
-        {chain.map((day) => {
-          const date = new Date(day.date + 'T12:00:00');
-          const marker = gaps.has(day.date);
-          const intensity = day.minutes >= 60 ? 4 : day.minutes >= 45 ? 3 : day.minutes >= 25 ? 2 : 1;
-          const circle = (
-            <i
-              className={day.minutes ? 'active intensity-' + intensity : ''}
-              data-today={day.date === end}
-            />
-          );
-          return (
-            <div className="chain-day" key={day.date}>
-              <b>{date.toLocaleDateString('en', { weekday: 'short' }).slice(0, 2).toUpperCase()}</b>
-              <button
-                type="button"
-                className={'day-button' + (marker ? ' comeback' : '')}
-                aria-label={
-                  (marker ? 'Comeback on ' : '') + date.toDateString() + ', ' + day.minutes + ' minutes'
-                }
-                aria-expanded={selected === day.date}
-                onClick={() => {
-                  tap();
-                  select(selected === day.date ? null : day.date);
-                }}
-              >
-                {circle}
-              </button>
-            </div>
-          );
-        })}
-      </div>
-      <div className="legend">
-        <span>Minutes</span>
-        {['1–24', '25–44', '45–59', '60+'].map((n, i) => (
-          <span key={n}>
-            <i className={'intensity-' + (i + 1)} />
-            {n}
-          </span>
-        ))}
-      </div>
-      <small>Select a day for details.{hasMarker && ' A dot marks a comeback.'}</small>
-      {detail && (
-        <DayLog detail={detail} entries={entries} quietDays={gaps.get(selected)} onAddDay={onAddDay} />
-      )}
-    </>
-  );
-}
-
 // Replay uses fictional entries and a changing end date. It never writes to the user’s log.
-export function WeekReplay({ Hero, weekEntries, getSmartAlerts, onExit }) {
+export function WeekReplay({ weekEntries, getSmartAlerts, onExit }) {
   const dialogRef = useRef(null);
   useEffect(() => {
     const dialog = dialogRef.current;
     dialog.showModal();
     return () => dialog.close();
   }, []);
-  const [trail, setTrail] = useState(true);
   const [day, setDay] = useState(0);
   const [playing, setPlaying] = useState(
     () => !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
@@ -156,9 +90,6 @@ export function WeekReplay({ Hero, weekEntries, getSmartAlerts, onExit }) {
           >
             {day === 6 ? 'Replay again' : playing ? 'Pause replay' : 'Play replay'}
           </button>
-          <button className="quiet" onClick={() => setTrail(!trail)}>
-            {trail ? 'Show chain' : 'Show trail'}
-          </button>
           {day < dates.length - 1 && (
             <button className="secondary" onClick={() => step(day + 1)}>
               Next day
@@ -166,18 +97,14 @@ export function WeekReplay({ Hero, weekEntries, getSmartAlerts, onExit }) {
           )}
         </div>
       </div>
-      {trail ? (
-        <TrailMap
-          activities={activities}
-          goal={150}
-          today={end}
-          end={dates[6]}
-          weekEntries={weekEntries}
-          replay
-        />
-      ) : (
-        <Hero activities={activities} goal={150} minutes={minutes} end={end} replay />
-      )}
+      <TrailMap
+        activities={activities}
+        goal={150}
+        today={end}
+        end={dates[6]}
+        weekEntries={weekEntries}
+        replay
+      />
       <article className="panel">
         <h3>Your week so far</h3>
         {getSmartAlerts({

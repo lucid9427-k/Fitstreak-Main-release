@@ -9,17 +9,19 @@ function Pine({ x, y, size }) {
   );
 }
 
-export function TrailScene() {
+export function TrailScene({ panoramic = false }) {
   return (
     <svg aria-hidden="true" className="trail-scene" viewBox="0 0 500 1750" preserveAspectRatio="none">
-      {[34, 95, 154, 288, 470, 205, 321, 430].map((x, i) => (
-        <path
-          key={x}
-          transform={`translate(${x} ${16 + ((i * 47) % 76)})`}
-          fill="var(--shine)"
-          d="M0-5 1-1 4 0 1 1 0 5-1 1-4 0-1-1Z"
-        />
-      ))}
+      {(panoramic ? [34, 94, 154, 198, 280, 126] : [34, 95, 154, 288, 470, 205, 321, 430]).map(
+        (x, i) => (
+          <path
+            key={x}
+            transform={`translate(${x} ${panoramic ? 48 + ((i * 43) % 23) : 16 + ((i * 47) % 76)})`}
+            fill="var(--shine)"
+            d="M0-5 1-1 4 0 1 1 0 5-1 1-4 0-1-1Z"
+          />
+        ),
+      )}
       <path
         fill="var(--far)"
         d="M0 149 62 83 103 116 156 68 255 157 308 96 352 134 438 62 500 135V295H0Z"
@@ -69,6 +71,15 @@ export function TrailScene() {
         </g>
       ))}
     </svg>
+  );
+}
+
+// Keep the scenery stationary while the route scrolls independently above it.
+export function OverviewLandscape() {
+  return (
+    <div className="overview-landscape" aria-hidden="true">
+      <TrailScene panoramic />
+    </div>
   );
 }
 

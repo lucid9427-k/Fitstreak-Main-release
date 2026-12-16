@@ -1,6 +1,5 @@
 import { GateProgress, Stars, Trophy } from './TrailRewards.jsx';
 import React, { useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { buildTrail } from './trail.js';
 import { DayLog } from './DayLog.jsx';
 import { Traveller, TrailIntro, useTrailIntro } from './TrailIntro.jsx';
@@ -37,7 +36,7 @@ export function TrailMap({
 }) {
   const viewport = useRef(null);
   const road = useRef(null);
-  const { phase, start, setPhase } = useTrailIntro(replay);
+  const { phase, setPhase } = useTrailIntro(replay);
   const panel = useRef(null);
   const badges = milestones(activities, goal).filter((b) => b.earned && b.date);
   const nodes = buildTrail(activities, goal, today, end);
@@ -55,8 +54,8 @@ export function TrailMap({
   // Replay changes the reference day, never the saved log. Move within this
   // scroll area only, so the replay controls stay within reach.
   useEffect(() => {
-    if (!replay) return;
     select(today);
+    if (!replay) return;
     const box = viewport.current;
     box.scrollTo({ top: Math.max(0, current.position.y - box.clientHeight / 2), behavior: 'auto' });
   }, [today, replay]);
@@ -65,7 +64,7 @@ export function TrailMap({
   }, [detail.date]);
   useEffect(() => {
     if (!replay && phase === 'ready') viewport.current.scrollTop = 0;
-  }, [phase, replay]);
+  }, [phase, replay, today]);
   const path = route(nodes);
   const previous = useRef(nodes);
   const [cleared, setCleared] = useState([]);
@@ -99,7 +98,7 @@ export function TrailMap({
         tabIndex={0}
       >
         <div className="trail-world">
-          <TrailScene />
+          {replay && <TrailScene />}
           <svg
             className="trail-route"
             viewBox="0 0 100 1750"
@@ -210,7 +209,7 @@ export function TrailMap({
       </div>
       <div className="trail-info" ref={panel} aria-live="polite">
         {phase !== 'ready' ? (
-          <TrailIntro phase={phase} start={start} target={current.target} />
+          <TrailIntro onSkip={() => setPhase('ready')} target={current.target} />
         ) : (
           <>
             <div className="trail-score">
@@ -220,7 +219,7 @@ export function TrailMap({
               {detail === current && !replay ? 'Today' : 'Day ' + detail.number} · {detail.target} min
               target
             </b>
-            <GateProgress node={detail} goal={goal} />
+            {(replay || detail !== current) && <GateProgress node={detail} goal={goal} />}
             {detail.badges.length > 0 && (
               <div className="trail-prizes">
                 {detail.badges.map((b) => (
@@ -230,8 +229,18 @@ export function TrailMap({
             )}
             <DayLog detail={detail} entries={entries} quietDays={detail.comeback} onAddDay={onAddDay} />
             <details className="trail-guide">
-              <summary>How to earn stars</summary>
-              <p>Each day starts fresh. All sessions on the same date count together.</p>
+              <summary>Trail guide</summary>
+              <p>
+                Each level is a day. The robot marks today. Select a level to see its sessions
+                {!replay && ' or log an activity'}.
+              </p>
+              {!replay && (
+                <p>
+                  At midnight, a new day takes the top spot. Older days move down the trail. Your full
+                  history stays in Activity log, and your streak can go beyond 14 days.
+                </p>
+              )}
+              <p>All sessions on the same date count together.</p>
               {[1, 1.5, 2].map((factor, i) => (
                 <div key={i}>
                   <Stars count={i + 1} /> {Math.ceil(factor * detail.target)} minutes
@@ -242,78 +251,9 @@ export function TrailMap({
                 after three quiet days.
               </p>
             </details>
-            {!replay && (
-              <button
-                className="secondary trail-help"
-                onClick={() => {
-                  panel.current.scrollTop = 0;
-                  select(today);
-                  setPhase('guide');
-                }}
-              >
-                Trail guide
-              </button>
-            )}
           </>
         )}
       </div>
     </div>
-  );
-}
-
-export function TrailButton(props) {
-  const [open, setOpen] = useState(false);
-  const ref = useRef(null);
-  useEffect(() => {
-    if (!open) return;
-    const dialog = ref.current;
-    dialog.showModal();
-    return () => dialog.close();
-  }, [open]);
-  return (
-    <>
-      <button
-        type="button"
-        className="trail-launch"
-        aria-haspopup="dialog"
-        onClick={() => setOpen(true)}
-      >
-        <svg
-          width="22"
-          height="22"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.8"
-          aria-hidden="true"
-        >
-          <path d="M6 19h11a3.5 3.5 0 0 0 0-7H7a3.5 3.5 0 0 1 0-7h10" />
-          <circle cx="5" cy="19" r="2.5" />
-          <circle cx="19" cy="5" r="2.5" />
-        </svg>
-        Trail map
-      </button>
-      {open &&
-        createPortal(
-          <dialog
-            className="trail-dialog"
-            ref={ref}
-            aria-label="Trail map"
-            onCancel={() => setOpen(false)}
-            onClick={(e) => {
-              if (e.target === ref.current) setOpen(false);
-            }}
-          >
-            <div className="trail-header">
-              <h2>14-day trail</h2>
-              <button className="secondary" onClick={() => setOpen(false)}>
-                Back to chain
-              </button>
-            </div>
-            <TrailMap {...props} />
-          </dialog>,
-          document.body,
-        )}
-    </>
   );
 }

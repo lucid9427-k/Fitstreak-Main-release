@@ -2,7 +2,7 @@ import { tap } from './feedback.js';
 import React, { useEffect, useRef, useState } from 'react';
 
 const names = {
-  rhythm: 'Recent rhythm',
+  rhythm: '14-day trail',
   alerts: 'Your week so far',
   chart: 'Weekly charts',
   timer: 'Session timer',

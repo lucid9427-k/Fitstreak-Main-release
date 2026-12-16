@@ -1,4 +1,5 @@
-import { TrailButton } from './TrailMap.jsx';
+import { OverviewLandscape } from './TrailScene.jsx';
+import { TrailMap } from './TrailMap.jsx';
 import '@fontsource-variable/space-grotesk/index.css';
 import '@fontsource-variable/instrument-sans/index.css';
 import { Sheet, GoalForm, Notice } from './Controls.jsx';
@@ -31,7 +32,7 @@ import {
 import { Reminders, defaultReminders, reminderDue, useHydration } from './Reminders.jsx';
 import brandMark from './rytmo.svg';
 import { Navigation } from './Navigation.jsx';
-import { ComebackChain, WeekReplay, calendarGap } from './WeekReplay.jsx';
+import { WeekReplay, calendarGap } from './WeekReplay.jsx';
 
 const MIN_ACTIVITY_MINUTES = 2;
 import { ActivityPicker, CATEGORIES, recentActivities } from './ActivityPicker.jsx';
@@ -131,14 +132,6 @@ function StreakHero({ activities, goal, minutes, end = todayKey(), onAddDay, onG
   const [editingGoal, setEditingGoal] = useState(false);
   const week = weekEntries(activities, end);
   const Goal = onGoal ? 'button' : 'div';
-  // The chain shows 14 days. Add every session on each date to choose its colour.
-  const chain = Array.from({ length: 14 }, (_, i) => {
-    const date = shiftKey(end, i - 13);
-    return {
-      date,
-      minutes: activities.filter((a) => a.date === date).reduce((n, a) => n + a.duration, 0),
-    };
-  });
   // A date appears only once in a Set, even if the user logged three sessions that day.
   // Count the full history so a streak can grow beyond the 14 visible days.
   const active = new Set(activities.map((a) => a.date));
@@ -152,16 +145,8 @@ function StreakHero({ activities, goal, minutes, end = todayKey(), onAddDay, onG
 
   return (
     <section className="streak-hero">
-      <div className="chain-panel">
-        <div className="chain-days">
-          <div className="chain-heading">
-            <b>Recent rhythm</b>
-            {onAddDay ? (
-              <TrailButton activities={activities} today={end} goal={goal} onAddDay={onAddDay} weekEntries={weekEntries} />
-            ) : <span>Last 14 days</span>}
-          </div>
-          <ComebackChain chain={chain} activities={activities} end={end} onAddDay={onAddDay} />
-        </div>
+      <div className="trail-panel">
+        <h2>Last 14 days</h2>
         <div className="streak-number">
           <strong>{streak}</strong>
           <b>day streak</b>
@@ -219,6 +204,7 @@ function StreakHero({ activities, goal, minutes, end = todayKey(), onAddDay, onG
             }}
           />
         )}
+        <TrailMap activities={activities} today={end} goal={goal} onAddDay={onAddDay} weekEntries={weekEntries} />
       </div>
     </section>
   );
@@ -853,6 +839,7 @@ function App() {
         />
       </aside>
       <main>
+        {page === 'Overview' && <OverviewLandscape />}
         {storageFailed && (
           <p className="panel" role="alert">
             Browser storage is blocked or full. Changes may be lost when you refresh or close this tab.
@@ -966,7 +953,6 @@ function App() {
         )}
         {replayOpen && (
           <WeekReplay
-            Hero={StreakHero}
             weekEntries={weekEntries}
             getSmartAlerts={getSmartAlerts}
             onExit={() => setReplayOpen(false)}

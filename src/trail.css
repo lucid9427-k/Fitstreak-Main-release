@@ -1,32 +1,8 @@
-.trail-launch {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 0 15px;
-  border-radius: 30px;
-  background: var(--accent-soft);
-  color: var(--accent-dark);
-  font-size: 15px;
-}
-.trail-launch:hover {
-  box-shadow: inset 0 0 0 1px var(--accent);
-}
-.trail-dialog {
-  width: min(940px, 96vw);
-  max-height: 94dvh;
-  padding: 0;
-  overflow: auto;
-}
-.trail-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 14px 20px;
-}
 .trail-layout {
   display: grid;
   grid-template-columns: minmax(0, 1.45fr) minmax(300px, 1fr);
+}
+:is(.trail-layout, .overview-landscape) {
   --sky: #182750;
   --far: #526b9e;
   --ridge: #234672;
@@ -44,7 +20,7 @@
   --ink: #13263a;
   --glint: #fff4c2;
 }
-[data-scheme='amber'] .trail-layout {
+[data-scheme='amber'] :is(.trail-layout, .overview-landscape) {
   --sky: #472840;
   --far: #aa5d52;
   --ridge: #733d40;
@@ -59,7 +35,7 @@
   --cap: #bb8e81;
   --lit: #ffb347;
 }
-[data-theme='light'] .trail-layout {
+[data-theme='light'] :is(.trail-layout, .overview-landscape) {
   --sky: #89cdf2;
   --far: #80b1da;
   --ridge: #5390ad;
@@ -70,7 +46,7 @@
   --paint: #b39158;
   --snow: #fff;
 }
-[data-theme='light'][data-scheme='amber'] .trail-layout {
+[data-theme='light'][data-scheme='amber'] :is(.trail-layout, .overview-landscape) {
   --sky: #ffbe84;
   --far: #ef9567;
   --ridge: #c7604e;
@@ -192,45 +168,14 @@
   width: 100%;
   margin-top: 12px;
 }
-@media (max-width: 800px) {
-  .chain-panel .chain-heading {
-    display: flex;
-    justify-content: space-between;
-    gap: 4px;
-    flex-wrap: wrap;
-  }
-  .chain-heading .trail-launch {
-    font-size: 13px;
-    padding: 0 10px;
-    gap: 5px;
-  }
-}
 @media (max-width: 700px) {
-  .trail-dialog {
-    width: 100%;
-    max-width: 100vw;
-    max-height: 100dvh;
-    height: 100dvh;
-    border: none;
-    border-radius: 0;
-  }
-  .trail-header {
-    padding: 10px 12px;
-  }
-  .trail-header h2 {
-    font-size: 21px;
-  }
-  .trail-header button {
-    font-size: 14px;
-  }
   .trail-layout {
     display: flex;
     flex-direction: column;
-    height: calc(100dvh - 68px);
+    height: auto;
   }
   .trail-scroll {
-    height: auto;
-    flex: 1;
+    height: clamp(285px, 40dvh, 390px);
     min-height: 180px;
   }
   .trail-info {
@@ -245,7 +190,8 @@
   }
 }
 
-.trail-world::before {
+.replay-dialog .trail-world::before,
+.overview-landscape::before {
   content: '';
   position: absolute;
   top: 39px;
@@ -512,21 +458,13 @@
 .trail-intro p b {
   color: var(--accent-dark);
 }
-.trail-intro > div {
-  display: flex;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin-top: 16px;
-}
-.trail-intro button,
-.trail-help {
+
+.trail-intro button {
   font-size: 14px;
   padding: 8px 12px;
   min-height: 44px;
 }
-.trail-help {
-  margin-top: 12px;
-}
+
 .trail-scroll[inert] {
   overflow: hidden;
 }
@@ -535,7 +473,187 @@
     font-size: 14px;
     margin: 8px 0;
   }
-  .trail-intro > div {
-    margin-top: 10px;
+}
+
+/* The landscape and log share a single grid, without a surrounding card. */
+.trail-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+}
+.trail-panel h2 {
+  font-size: clamp(21px, 2vw, 30px);
+  margin: 0;
+}
+.trail-panel .streak-number {
+  position: static;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 0;
+}
+.trail-panel .streak-number strong {
+  font-size: 34px;
+}
+.trail-panel .trail-layout {
+  display: contents;
+}
+.trail-panel .trail-scroll {
+  grid-column: 1/-1;
+  overscroll-behavior: auto;
+}
+.trail-panel .trail-info {
+  grid-column: 1/-1;
+  max-height: none;
+  padding: 0;
+  min-width: 0;
+}
+.trail-panel .day-log {
+  background: transparent;
+  border: 0;
+  padding: 0;
+}
+@media (min-width: 950px) {
+  .trail-panel {
+    --bleed: clamp(20px, 4vw, 60px);
+    grid-template-columns: minmax(0, 1fr) minmax(245px, 26%) auto;
+    grid-template-rows: auto auto auto minmax(0, 1fr);
+    column-gap: 0;
+    row-gap: 12px;
+    align-items: start;
+  }
+  .trail-panel h2 {
+    grid-area: 1/2;
+    align-self: center;
+  }
+  .trail-panel .streak-number {
+    grid-area: 1/3;
+  }
+  .trail-panel .summary-strip {
+    grid-area: 2/2/3/4;
+    grid-template-columns: 2fr 1fr 1fr;
+    gap: 6px;
+  }
+  .trail-panel .summary-strip > div:not(.hero-goal),
+  .trail-panel .hero-goal {
+    font-size: 13px;
+  }
+  .trail-panel .summary-strip strong {
+    font-size: 21px;
+  }
+  .trail-panel .goal-form {
+    grid-area: 3/2/4/4;
+  }
+  .trail-panel .trail-info {
+    grid-area: 4/2/5/4;
+  }
+  .trail-panel .trail-scroll {
+    grid-area: 1/1/5/2;
+    margin-left: calc(-1 * var(--bleed));
+    margin-right: clamp(24px, 3vw, 52px);
+    height: clamp(500px, 68dvh, 760px);
+    scrollbar-width: none;
+  }
+  .trail-panel .trail-world {
+    min-width: 0;
+  }
+}
+@media (min-width: 950px) and (max-width: 1100px) {
+  .trail-panel {
+    --bleed: 22px;
+    grid-template-columns: minmax(0, 1fr) minmax(185px, 1fr) auto;
+  }
+}
+@media (max-width: 949px) {
+  .trail-panel .trail-scroll {
+    height: clamp(350px, 49dvh, 530px);
+    margin-inline: -22px;
+  }
+  .trail-panel .trail-info {
+    padding: 4px 0;
+  }
+}
+@media (max-width: 800px) {
+  .trail-panel .trail-scroll {
+    margin-inline: -14px;
+  }
+}
+
+/* One continuous backdrop for Overview. Keep the route and its buttons above it. */
+main:has(> .overview-landscape) {
+  isolation: isolate;
+  min-height: 100dvh;
+}
+.overview-landscape {
+  position: fixed;
+  inset: 0 0 0 var(--nav);
+  z-index: -1;
+  pointer-events: none;
+  overflow: hidden;
+  background: var(--sky);
+  --shade: color-mix(in srgb, var(--bg) 84%, transparent);
+}
+.overview-landscape .trail-scene {
+  top: clamp(30px, 6vh, 85px);
+  height: clamp(3000px, 275vw, 5500px);
+}
+.overview-landscape::before {
+  top: clamp(100px, 16vh, 180px);
+  left: 47%;
+  width: clamp(75px, 8vw, 132px);
+}
+.overview-landscape::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to right, transparent 42%, var(--shade) 63%),
+    linear-gradient(
+      to bottom,
+      var(--shade),
+      transparent 32%,
+      transparent 72%,
+      color-mix(in srgb, var(--bg) 45%, transparent)
+    );
+}
+.trail-panel .trail-world {
+  background: transparent;
+}
+.trail-panel .trail-scroll {
+  mask-image: linear-gradient(transparent, black 2%, black 98%, transparent);
+}
+main:has(> .overview-landscape) .quick-start .quiet,
+.trail-panel .summary-strip > div:not(.hero-goal),
+.trail-panel .day-log small,
+.trail-panel .streak-number,
+.trail-panel .hero-goal small {
+  color: var(--text);
+}
+main:has(> .overview-landscape) .dashboard .panel {
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
+}
+@media (max-width: 949px) {
+  .overview-landscape .trail-scene {
+    top: 245px;
+    height: clamp(1850px, 365vw, 2800px);
+  }
+  .overview-landscape::before {
+    top: 295px;
+    left: 78%;
+    width: 70px;
+  }
+  .overview-landscape::after {
+    background: linear-gradient(
+      var(--shade) 0 260px,
+      transparent 365px,
+      transparent 72%,
+      var(--shade) 92%
+    );
+  }
+  .trail-panel .trail-info {
+    background: color-mix(in srgb, var(--bg) 89%, transparent);
+    padding: 20px 14px;
+    margin-inline: -14px;
   }
 }
