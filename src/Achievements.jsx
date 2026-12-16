@@ -5,32 +5,38 @@ import { milestones } from './milestones.js';
 export function Achievements({ badges, records }) {
   return (
     <div className="achievements">
-      {badges}
-      <article className="panel">
+      <article className="panel records-panel">
         <h2>Personal records</h2>
         <p className="muted">
           Best pace for walks, runs and swims. Cycling and field or court sports use your average speed
           during the session.
         </p>
-        {distanceActivities.map((name) => {
-          const best = records.get(name);
-          return (
-            <div className="record" key={name}>
-              <b>{name}</b>
-              {best ? (
-                <div>
-                  <strong>{pace(best)}</strong>
-                  <small>
-                    {best.distance} km · {best.date}
-                  </small>
+        <div className="record-rail">
+          {distanceActivities
+            .slice()
+            .sort((a, b) => Number(records.has(b)) - Number(records.has(a)))
+            .map((name) => {
+              const best = records.get(name);
+              return (
+                <div className="record" key={name}>
+                  <b>{name}</b>
+                  {best && <small className="record-tag">Personal best</small>}
+                  {best ? (
+                    <div>
+                      <strong>{pace(best)}</strong>
+                      <small>
+                        {best.distance} km · {best.date}
+                      </small>
+                    </div>
+                  ) : (
+                    <span className="muted">No record yet</span>
+                  )}
                 </div>
-              ) : (
-                <span className="muted">No record yet</span>
-              )}
-            </div>
-          );
-        })}
+              );
+            })}
+        </div>
       </article>
+      {badges}
     </div>
   );
 }
@@ -212,7 +218,9 @@ export function MilestonePanel({ activities, goal, popup }) {
       </div>
       {next && (
         <div className="next-medal">
-          <b>Up next · {next.title}</b>
+          <b>
+            Up next · {next.title} · {Math.round(fraction(next) * 100)}%
+          </b>
           <small>{progressText(next)}</small>
           <span className="award-meter">
             <i style={{ width: fraction(next) * 100 + '%' }} />

@@ -124,7 +124,8 @@ export function SessionRhythm({entries,status,category,volume}){
     if(!ctx){setError('Audio is unavailable in this browser.');return}
     ctx.resume().then(()=>{setError('');setPlay(true)}).catch(()=>setError('Allow audio in your browser and try again.'));
   }
-  return <div className="run-rhythm">
+  return <div className="run-rhythm" data-playing={play && status==="running"} style={{"--beat":60/bpm+"s"}}>
+    <div className="beat-wave" aria-hidden="true">{[3,6,10,5,14,9,19,8,13,5,10,7,15,5,9,4].map((h,i)=><i key={i} style={{height:h,animationDelay:(-i/16)*60/bpm+"s"}}/>)}</div>
     <div className="tempo-title"><b>{category} rhythm</b><strong>{bpm} BPM</strong></div>
     <small>BPM means beats per minute.</small>
     <p>{history.average ? history.average+(history.demo?' across ':' across your last ')+history.count+(history.demo?' sample ':' ')+unit+'s' :

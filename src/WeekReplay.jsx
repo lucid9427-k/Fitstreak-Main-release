@@ -35,7 +35,7 @@ export function ComebackChain({ chain, activities, end, onAddDay }) {
   return (
     <>
       <div className="chain-grid">
-        {chain.map((day) => {
+        {chain.map((day, index) => {
           const date = new Date(day.date + 'T12:00:00');
           const marker = gaps.has(day.date);
           const intensity = day.minutes >= 60 ? 4 : day.minutes >= 45 ? 3 : day.minutes >= 25 ? 2 : 1;
@@ -46,7 +46,11 @@ export function ComebackChain({ chain, activities, end, onAddDay }) {
             />
           );
           return (
-            <div className="chain-day" key={day.date}>
+            <div
+              className="chain-day"
+              key={day.date}
+              style={{ '--angle': ((index + 1) * 360) / 14 + 'deg' }}
+            >
               <b>{date.toLocaleDateString('en', { weekday: 'short' }).slice(0, 2).toUpperCase()}</b>
               <button
                 type="button"
@@ -123,15 +127,16 @@ export function WeekReplay({ Hero, weekEntries, getSmartAlerts, onExit }) {
     dialog.showModal();
     return () => dialog.close();
   }, []);
+  const [speed, setSpeed] = useState(1);
   const [day, setDay] = useState(0);
   const [playing, setPlaying] = useState(
     () => !window.matchMedia('(prefers-reduced-motion: reduce)').matches,
   );
   useEffect(() => {
     if (!playing || day === 6) return;
-    const timer = window.setTimeout(() => setDay(day + 1), 4000);
+    const timer = window.setTimeout(() => setDay(day + 1), 4000 / speed);
     return () => window.clearTimeout(timer);
-  }, [day, playing]);
+  }, [day, playing, speed]);
   const end = dates[day];
   const activities = sessions.filter((a) => a.date <= end);
   const minutes = weekEntries(activities, end).reduce((sum, a) => sum + a.duration, 0);
@@ -170,7 +175,35 @@ export function WeekReplay({ Hero, weekEntries, getSmartAlerts, onExit }) {
             ? latest.category + ' · ' + latest.duration + ' minutes'
             : 'No session logged.'}
         </p>
+        <div className="replay-track" role="group" aria-label="Jump to a day">
+          {dates.map((date, i) => {
+            const short = new Date(date + 'T12:00:00').toLocaleDateString('en', { weekday: 'short' });
+            return (
+              <button
+                key={date}
+                className={i <= day ? 'visited' : ''}
+                aria-current={i === day ? 'step' : undefined}
+                aria-label={'Day ' + (i + 1) + ', ' + short}
+                onClick={() => step(i)}
+              >
+                <b>{short}</b>
+                <span>{Number(date.slice(-2))}</span>
+              </button>
+            );
+          })}
+        </div>
         <div className="timer-actions">
+          <select
+            aria-label="Replay speed"
+            value={speed}
+            onChange={(e) => setSpeed(Number(e.target.value))}
+          >
+            {[0.5, 1, 1.5, 2].map((rate) => (
+              <option key={rate} value={rate}>
+                {rate}×
+              </option>
+            ))}
+          </select>
           <button className="secondary" disabled={day === 0} onClick={() => step(day - 1)}>
             Previous day
           </button>

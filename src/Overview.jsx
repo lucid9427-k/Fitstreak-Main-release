@@ -63,7 +63,7 @@ export function ChartDetails({ week, days, byCategory, dayMinutes, chartMax, typ
   const sessions = week.filter((a) => (daily ? a.date : a.category) === selected);
   return (
     <article className={daily ? 'chart-panel' : 'activity-mix'}>
-      <h3>{daily ? 'Minutes by day' : 'Minutes by activity'}</h3>
+      <h3>{daily ? 'Minutes by day' : 'Activity mix'}</h3>
       {rows.length > 0 ? (
         <p className="muted">
           {daily ? 'Select a day to see its sessions.' : 'Select an activity for a breakdown.'}

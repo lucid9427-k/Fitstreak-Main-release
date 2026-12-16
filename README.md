@@ -18,7 +18,7 @@ Use made-up data only. This is an educational demo. All tips are general. Rytmo 
 
 ## Screenshots
 
-Both views show the same fictional week.
+Both views show the same fictional week in the earlier dashboard layout.
 
 [![Laptop overview with activity charts and streak](docs/overview-1366.png)](docs/overview-1366.png)
 
@@ -31,7 +31,7 @@ Both views show the same fictional week.
 
 ## Core features
 
-- **Log a session.** Select a day in the chain or choose **Log an activity**. Expand the optional section for a note and, where applicable, distance or weight. Use recent activity chips or expand All activities. Choose the date, activity, duration in whole minutes (2–600), energy after activity (1–5) and an optional note of up to 200 characters.
+- **Log a session.** Select a day in the chain or choose **Log an activity**. Expand the optional section for a note and, where applicable, distance or weight. Choose a recent activity or open **More**. Type a duration or adjust the 30-minute default in five-minute steps. Choose the date, activity, duration in whole minutes (2–600), energy after activity (1–5) and an optional note of up to 200 characters.
 - **Saved history.** Open Activity log to see the newest dates first. Entries, settings and dashboard order stay in localStorage in this browser on this site. Clearing site data removes them.
 - **Edit and delete.** Changes recalculate totals, charts, records and badges. Use **Undo** within nine seconds to restore the last deleted entry.
 - **Search and filter.** Combine category, inclusive start and end dates, and a search in activity names or notes. The filtered total reflects matching sessions.
@@ -52,8 +52,8 @@ Rytmo uses the latest 5–10 sessions with valid distances for the selected acti
 - The trophy cabinet opens on All and shows five tiers, the next target and the first qualifying date in the current activity history. The Platinum comeback medal marks a return after at least three full quiet days.
 - In Settings, enable sound effects or vibration on supported devices. Both are off by default. Vibration gives short taps when navigating, selecting a day, moving cards, adjusting tempo, using timer controls and saving entries. The session beat has its own control.
 
-- Select a day in the 14-day streak chain for its log. A comeback marker follows three or more quiet days. **Watch a sample week** in Settings or demo mode shows a fictional week.
-- Choose **Rearrange dashboard**, then hold a six-dot handle to rearrange overview cards or tap it to move or reset them. Settings offers two palettes with dark, light and system modes.
+- Select a day in the 14-day streak chain for its log. A comeback marker follows three or more quiet days. **Watch a sample week** in Settings or demo mode shows a fictional week. Select any weekday to jump to it, or change playback speed from 0.5× to 2×.
+- Use **Rearrange dashboard** in the desktop sidebar or below the mobile actions, then hold a six-dot handle to rearrange overview cards or tap it to move or reset them. Settings offers two palettes with dark, light and system modes.
 - Time a session, pause or resume, then review it before saving. On other tabs, tap the activity in the mini timer to expand its controls. Reloading restores a paused timer. Optional hydration prompts appear every 20 active minutes.
 - In Settings, set inactivity reminders for 1–7 whole days, default 2. They appear on Overview when due, including on return after a break. There are no background notifications when the site is closed.
 - Optional distances and external loads are checked by activity. See the table below.
@@ -94,7 +94,7 @@ GitHub Actions tests and builds the main branch, then deploys to GitHub Pages un
 
 ## Tools and credits
 
-- ChatGPT and OpenAI Codex for planning, implementation, debugging, review and testing. Lovable was used for early prototyping.
+- ChatGPT and OpenAI Codex for planning, implementation, debugging, review and testing. Lovable was used for early prototyping. The dashboard, navigation, activity form, trophy cabinet and settings incorporate ideas from supplied AI Studio code and design references.
 - Gemini for design feedback supplied during review.
 - Locally bundled Fontsource Variable packages (`@fontsource-variable/space-grotesk` and `@fontsource-variable/instrument-sans`) for [Space Grotesk](public/space-grotesk-LICENSE.txt) and [Instrument Sans](public/instrument-sans-LICENSE.txt).
 - React, React DOM and Scheduler for the interface. See the [runtime license notices](public/THIRD-PARTY-NOTICES.txt).

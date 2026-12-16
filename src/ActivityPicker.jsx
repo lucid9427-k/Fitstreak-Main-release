@@ -29,9 +29,10 @@ const icons = {
   Strength: 'M2 10v4m3-7v10m3-8v6m0-3h8m0-3v6m3-8v10m3-7v4',
   Sport: 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M2 12h20M12 2v20M5 5q7 7 0 14M19 5q-7 7 0 14',
   Yoga: 'M12 20Q3 19 2 9q6 0 10 8Q16 9 22 9q-1 10-10 11M8 10q0-4 4-8 4 4 4 8',
+  Dancing: 'M14 5a2 2 0 1 1-4 0 2 2 0 1 1 4 0M12 8v6l-4 6M12 14l4 6M6 11h12',
   Other: 'M2 13h5l3-9 4 16 3-7h5',
 };
-export function ActivityIcon({ name }) {
+export function ActivityIcon({ name, size = 21 }) {
   const key = groups.Strength.includes(name)
     ? 'Strength'
     : groups.Sports.includes(name) && name !== 'Other'
@@ -39,8 +40,8 @@ export function ActivityIcon({ name }) {
       : name;
   return (
     <svg
-      width="21"
-      height="21"
+      width={size}
+      height={size}
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
@@ -54,10 +55,16 @@ export function ActivityIcon({ name }) {
   );
 }
 
-export function ActivityPicker({ value, onChange, recent, disabled, error }) {
+export function ActivityPicker({ value, onChange, recent, disabled, error, drawer = false }) {
   const [expanded, setExpanded] = useState(false);
-  const picks = [...new Set([...recent, 'Walking', 'Running', 'Cycling'])].slice(0, 4);
-  if (!picks.includes(value)) picks.unshift(value);
+  const picks = [...new Set([...recent, 'Walking', 'Running', 'Cycling', 'Strength', 'Yoga'])].slice(
+    0,
+    drawer ? 5 : 4,
+  );
+  if (!picks.includes(value)) {
+    picks.unshift(value);
+    if (drawer) picks.pop();
+  }
   function option(name) {
     return (
       <button
@@ -70,7 +77,7 @@ export function ActivityPicker({ value, onChange, recent, disabled, error }) {
           setExpanded(false);
         }}
       >
-        <ActivityIcon name={name} />
+        <ActivityIcon name={name} size={drawer ? 26 : 19} />
         {name}
       </button>
     );
@@ -85,7 +92,8 @@ export function ActivityPicker({ value, onChange, recent, disabled, error }) {
           <div className="chips">
             {picks.map(option)}
             <button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
-              {expanded ? 'Close list' : 'All activities'}
+              {drawer && <span aria-hidden="true">•••</span>}
+              {expanded ? 'Close list' : drawer ? 'More' : 'All activities'}
             </button>
           </div>
           {expanded && (

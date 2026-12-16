@@ -4,12 +4,7 @@ const destinations = [
   {
     label: 'Overview',
     page: 'Overview',
-    icon: (
-      <>
-        <rect x="3" y="4" width="18" height="16" rx="3" />
-        <path d="M4 13h4l2-4 4 7 2-4h4" />
-      </>
-    ),
+    icon: <path d="M3 10 12 3l9 7v11h-6v-7H9v7H3z" />,
   },
   {
     label: 'Activity log',
@@ -26,8 +21,7 @@ const destinations = [
     page: 'Achievements',
     icon: (
       <>
-        <circle cx="12" cy="9" r="6" />
-        <path d="m8 14-2 8 6-3 6 3-2-8" />
+        <path d="M6 3h12v6a6 6 0 0 1-12 0zM6 5H2q0 7 5 7m11-7h4q0 7-5 7M12 15v5M7 21h10" />
       </>
     ),
   },
@@ -66,7 +60,10 @@ export function Navigation({ page, onNavigate }) {
           >
             {item.icon}
           </svg>
-          <span>{item.label}</span>
+          <span className="nav-long">{item.label}</span>
+          <span className="nav-short">
+            {item.page === 'History' ? 'Log' : item.page === 'Achievements' ? 'Trophies' : item.label}
+          </span>
         </button>
       ))}
     </nav>

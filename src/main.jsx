@@ -10,6 +10,8 @@ import { Dashboard } from './Dashboard.jsx';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import './styles.css';
+import { EnergyPicker, Duration, EnergyDots, GoalRing } from './ActivityControls.jsx';
+import './refresh.css';
 import { store } from './storage.js';
 import { Welcome, Tour } from './GettingStarted.jsx';
 import { newAwards } from './milestones.js';
@@ -52,7 +54,7 @@ const shiftKey = (key, amount) => {
 const emptyDraft = () => ({
   date: todayKey(),
   category: 'Walking',
-  duration: '',
+  duration: '30',
   energy: '3',
   note: '',
 });
@@ -149,6 +151,7 @@ function OverviewHeading({ onAdd, onSession, live, title, end = todayKey() }) {
     );
   return (
     <div className="hero-top">
+      <img className="compact-logo" src={brandMark} alt="Rytmo" width="34" height="34" />
       <div>
         <h1>{title}</h1>
         <small>
@@ -214,26 +217,8 @@ function StreakHero({ activities, goal, minutes, end = todayKey(), onAddDay, onG
                 }
               : {})}
           >
-            <div>
-              <span className="goal-name">
-                <svg viewBox="0 0 40 40" aria-hidden="true">
-                  <circle cx="20" cy="20" r="16" />
-                  <circle
-                    cx="20"
-                    cy="20"
-                    r="16"
-                    pathLength="100"
-                    strokeDasharray="100"
-                    strokeDashoffset={100 - Math.min(100, (minutes / goal) * 100)}
-                  />
-                </svg>
-                Weekly goal{onGoal ? ' ↗' : ''}
-              </span>
-              <b>{goalPercent(minutes, goal)}%</b>
-            </div>
-            <div className="progress">
-              <i style={{ width: `${Math.min(100, (minutes / goal) * 100)}%` }} />
-            </div>
+            <span className="goal-title">Weekly goal{onGoal ? ' ↗' : ''}</span>
+            <GoalRing minutes={minutes} goal={goal} percent={goalPercent(minutes, goal)} />
             <small>
               {minutes} of {goal} minutes
             </small>
@@ -880,6 +865,16 @@ function App({ demo, initial, changeMode }) {
             setPage(next);
           }}
         />
+        {page === 'Overview' && (
+          <label className="layout-toggle">
+            Rearrange dashboard
+            <input
+              type="checkbox"
+              checked={customize}
+              onChange={(e) => setCustomize(e.target.checked)}
+            />
+          </label>
+        )}
       </aside>
       <main>
         {welcome && <Welcome onClose={() => setWelcome(false)} onDemo={explore} onTour={showTour} />}
@@ -1021,12 +1016,19 @@ function App({ demo, initial, changeMode }) {
                 Explore demo
               </button>
             )}
-            {demo && (
-              <button className="quiet" onClick={() => setReplayOpen(true)}>
+            {(!customize || demo) && (
+              <button
+                className={demo ? 'quiet week-link' : 'quiet week-link desktop-week'}
+                onClick={() => setReplayOpen(true)}
+              >
                 Watch a sample week
               </button>
             )}
-            <button className="quiet" aria-pressed={customize} onClick={() => setCustomize(!customize)}>
+            <button
+              className="quiet mobile-layout"
+              aria-pressed={customize}
+              onClick={() => setCustomize(!customize)}
+            >
               {customize ? 'Done' : 'Rearrange dashboard'}
             </button>
           </div>
@@ -1046,6 +1048,7 @@ function App({ demo, initial, changeMode }) {
             ),
             chart: (
               <section className="panel analytics">
+                <h2 className="wide">Weekly breakdown</h2>
                 <ChartDetails
                   type="daily"
                   week={week}
@@ -1114,9 +1117,19 @@ function App({ demo, initial, changeMode }) {
           }}
         />
         {sheet && (
-          <Sheet title={editing ? 'Edit activity' : 'Add activity'} onClose={closeEditor}>
+          <Sheet title={editing ? 'Edit activity' : 'Log activity'} onClose={closeEditor}>
             <form onSubmit={saveActivity} noValidate>
               <div className="form-grid">
+                <ActivityPicker
+                  drawer
+                  value={draft.category}
+                  recent={recent}
+                  error={errors.category}
+                  onChange={(category) => {
+                    if (category !== draft.category)
+                      setDraft({ ...draft, category, distance: '', weight: '' });
+                  }}
+                />
                 <label>
                   Date
                   <input
@@ -1127,45 +1140,18 @@ function App({ demo, initial, changeMode }) {
                   />
                   {errors.date && <small className="error">{errors.date}</small>}
                 </label>
-                <ActivityPicker
-                  value={draft.category}
-                  recent={recent}
-                  error={errors.category}
-                  onChange={(category) => {
-                    if (category !== draft.category)
-                      setDraft({ ...draft, category, distance: '', weight: '' });
-                  }}
+
+                <Duration
+                  value={draft.duration}
+                  onChange={(duration) => setDraft({ ...draft, duration })}
+                  error={errors.duration}
+                  long={longSession(draft) && Number(draft.duration) <= 600}
                 />
-                <label>
-                  Duration <small>({MIN_ACTIVITY_MINUTES}–600 minutes)</small>
-                  <input
-                    type="number"
-                    min={MIN_ACTIVITY_MINUTES}
-                    max="600"
-                    step="1"
-                    placeholder="e.g. 30"
-                    value={draft.duration}
-                    onChange={(e) => setDraft({ ...draft, duration: e.target.value })}
-                  />
-                  {errors.duration && <small className="error">{errors.duration}</small>}
-                  {longSession(draft) && Number(draft.duration) <= 600 && (
-                    <small>Check the duration. You’ll be asked to confirm this long session.</small>
-                  )}
-                </label>
-                <label>
-                  Energy after activity
-                  <select
-                    value={draft.energy}
-                    onChange={(e) => setDraft({ ...draft, energy: e.target.value })}
-                  >
-                    {[1, 2, 3, 4, 5].map((x) => (
-                      <option key={x} value={x}>
-                        {x} — {['', 'Low', 'A little low', 'Okay', 'Good', 'Great'][x]}
-                      </option>
-                    ))}
-                  </select>
-                  {errors.energy && <small className="error">{errors.energy}</small>}
-                </label>
+                <EnergyPicker
+                  value={draft.energy}
+                  onChange={(energy) => setDraft({ ...draft, energy })}
+                  error={errors.energy}
+                />
                 <details
                   className="wide optional-fields"
                   open={Boolean(editing || errors.distance || errors.weight || errors.note)}
@@ -1198,7 +1184,7 @@ function App({ demo, initial, changeMode }) {
                             {distanceError(draft)}
                           </small>
                         ) : (
-                          <small>
+                          <small className="pace-preview">
                             Average {usesPace(draft.category) ? 'pace' : 'speed'} · {pace(draft)}
                           </small>
                         ))}
@@ -1301,6 +1287,15 @@ function App({ demo, initial, changeMode }) {
             <p className="muted">
               Filtered total: {filtered.reduce((sum, a) => sum + a.duration, 0)} minutes
             </p>
+            <div className="chips filter-shortcuts" aria-label="Quick filters">
+              {[...new Set(['All', ...recent, ...(category === 'All' ? [] : [category])])].map(
+                (name) => (
+                  <button key={name} aria-pressed={category === name} onClick={() => setCategory(name)}>
+                    {name}
+                  </button>
+                ),
+              )}
+            </div>
             <div className="history-list">
               {filtered.map((a, i) => (
                 <React.Fragment key={a.id}>
@@ -1338,7 +1333,8 @@ function App({ demo, initial, changeMode }) {
                         </span>
                       )}
                       <span>
-                        {a.date} · {a.duration} min · Energy {a.energy}/5{a.note && ` · ${a.note}`}
+                        {a.date} · {a.duration} min · <EnergyDots value={a.energy} />
+                        {a.note && ` · ${a.note}`}
                       </span>
                     </div>
                     <button className="secondary" onClick={() => editActivity(a)}>
@@ -1398,7 +1394,7 @@ function App({ demo, initial, changeMode }) {
               onSave={(reminders) => setData((s) => ({ ...s, reminders }))}
             />
             <section className="panel">
-              <h2>Theme and display</h2>
+              <h2>Appearance</h2>
               <p className="muted">Pick a color scheme, then choose how it appears on this device.</p>
               <div className="palette-picker">
                 <button
