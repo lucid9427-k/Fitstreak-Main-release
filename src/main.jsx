@@ -10,6 +10,8 @@ import { Dashboard } from './Dashboard.jsx';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import './styles.css';
+import { store } from './storage.js';
+import { Welcome, Tour } from './GettingStarted.jsx';
 import { newAwards } from './milestones.js';
 import { Achievements, MilestonePanel, Celebration } from './Achievements.jsx';
 import {
@@ -35,24 +37,6 @@ import { ComebackChain, WeekReplay, calendarGap } from './WeekReplay.jsx';
 const MIN_ACTIVITY_MINUTES = 2;
 import { ActivityPicker, CATEGORIES, recentActivities } from './ActivityPicker.jsx';
 const STORAGE_KEY = 'fitstreak-judge-v1';
-// Storage can be blocked or full (private modes, strict settings). Never let that break the app.
-const store = {
-  get: (key) => {
-    try {
-      return localStorage.getItem(key);
-    } catch {
-      return null;
-    }
-  },
-  set: (key, value) => {
-    try {
-      localStorage.setItem(key, value);
-      return true;
-    } catch {
-      return false;
-    }
-  },
-};
 // crypto.randomUUID only exists on secure (https or localhost) pages.
 const newId = () =>
   globalThis.crypto?.randomUUID
@@ -72,6 +56,62 @@ const emptyDraft = () => ({
   energy: '3',
   note: '',
 });
+
+function sampleActivities() {
+  return [
+    {
+      daysAgo: 0,
+      category: 'Walking',
+      duration: 30,
+      distance: 3,
+      energy: 4,
+      note: 'Easy afternoon walk',
+    },
+    {
+      daysAgo: 1,
+      category: 'Cycling',
+      duration: 40,
+      distance: 12,
+      energy: 5,
+      note: 'Ride around the park',
+    },
+    { daysAgo: 3, category: 'Yoga', duration: 25, energy: 4, note: 'Short stretch session' },
+    { daysAgo: 5, category: 'Running', duration: 35, distance: 5, energy: 3, note: 'Steady jog' },
+    { daysAgo: 9, category: 'Walking', duration: 20, distance: 2, energy: 4, note: 'Morning loop' },
+    {
+      daysAgo: 12,
+      category: 'Walking',
+      duration: 24,
+      distance: 2.5,
+      energy: 5,
+      note: 'Brisk riverside walk',
+    },
+    {
+      daysAgo: 10,
+      category: 'Walking',
+      duration: 32,
+      distance: 3,
+      energy: 3,
+      note: 'Easy trail walk',
+    },
+    {
+      daysAgo: 11,
+      category: 'Walking',
+      duration: 18,
+      distance: 1.8,
+      energy: 4,
+      note: 'Evening stroll',
+    },
+    {
+      daysAgo: 13,
+      category: 'Walking',
+      duration: 26,
+      distance: 2.7,
+      energy: 4,
+      note: 'Walk around the lake',
+    },
+  ].map((a, i) => ({ ...a, id: `sample-${i + 1}`, date: shiftKey(todayKey(), -a.daysAgo) }));
+}
 
 function readSaved() {
   try {
@@ -101,7 +141,7 @@ function readSaved() {
     };
   }
 }
-function OverviewHeading({ onAdd, onReplay, title, end = todayKey() }) {
+function OverviewHeading({ onAdd, onSession, live, title, end = todayKey() }) {
   const start = shiftKey(end, -6);
   const label = (k) =>
     new Intl.DateTimeFormat('en', { weekday: 'short', month: 'short', day: 'numeric' }).format(
@@ -116,11 +156,12 @@ function OverviewHeading({ onAdd, onReplay, title, end = todayKey() }) {
         </small>
       </div>
       <div className="hero-actions">
-        <button className="secondary" onClick={onReplay}>
-          Replay sample
-        </button>
         <button className="primary" onClick={onAdd}>
-          ＋ Add activity
+          <span aria-hidden="true">＋ </span>Log an activity
+        </button>
+        <button className="secondary" onClick={onSession}>
+          <span aria-hidden="true">▶ </span>
+          {live ? 'View session' : 'Start a session'}
         </button>
       </div>
     </div>
@@ -154,8 +195,7 @@ function StreakHero({ activities, goal, minutes, end = todayKey(), onAddDay, onG
       <div className="chain-panel">
         <div className="chain-days">
           <div className="chain-heading">
-            <b>Recent rhythm</b>
-            <span>Last 14 days</span>
+            <b>Last 14 days</b>
           </div>
           <ComebackChain chain={chain} activities={activities} end={end} onAddDay={onAddDay} />
         </div>
@@ -305,11 +345,12 @@ function readTimer() {
     return emptyTimer();
   }
 }
-function ActivityTimer({ away, notify, volume, entries, onReview, hydration, recent }) {
+function ActivityTimer({ onLive, away, notify, volume, entries, onReview, hydration, recent }) {
   const [timer, setTimer] = useState(readTimer);
   const shortAlert = useRef(null);
   const [expanded, setExpanded] = useState(false);
   const live = timer.status !== 'idle';
+  useEffect(() => onLive(live), [live, onLive]);
   useEffect(() => setExpanded(false), [away]);
   useHydration(timer, hydration, notify);
   useEffect(() => {
@@ -373,7 +414,14 @@ function ActivityTimer({ away, notify, volume, entries, onReview, hydration, rec
     setTimer(emptyTimer());
   }
   return (
-    <article className="panel timer-panel" data-live={live} data-expanded={expanded}>
+    <article
+      id="session-tracker"
+      tabIndex={-1}
+      aria-label="Session tracker"
+      className="panel timer-panel"
+      data-live={live}
+      data-expanded={expanded}
+    >
       {away && live && (
         <button
           className="mini-title"
@@ -438,18 +486,22 @@ function ActivityTimer({ away, notify, volume, entries, onReview, hydration, rec
       >
         <h2 id="minimum-title">Timer paused</h2>
         <p id="minimum-message">
-          You need at least {MIN_ACTIVITY_MINUTES} minutes to log an activity.
-          {' '}You have {Math.floor(remainingSeconds / 60)}:{String(remainingSeconds % 60).padStart(2, '0')} left.
+          You need at least {MIN_ACTIVITY_MINUTES} minutes to log an activity. You have{' '}
+          {Math.floor(remainingSeconds / 60)}:{String(remainingSeconds % 60).padStart(2, '0')} left.
         </p>
         <div className="form-actions">
           <button type="button" className="secondary" onClick={() => shortAlert.current.close()}>
             Keep paused
           </button>
-          <button type="button" className="primary" onClick={() => {
-            shortAlert.current.close();
-            feedback();
-            start();
-          }}>
+          <button
+            type="button"
+            className="primary"
+            onClick={() => {
+              shortAlert.current.close();
+              feedback();
+              start();
+            }}
+          >
             Resume
           </button>
         </div>
@@ -466,35 +518,61 @@ function ActivityTimer({ away, notify, volume, entries, onReview, hydration, rec
               : 'Review before saving.'}
       </p>
       {['Walking', 'Running'].includes(timer.category) && (
-        <SessionRhythm
-          volume={volume}
-          key={timer.category}
-          category={timer.category}
-          entries={entries}
-          status={timer.status}
-        />
+        <details className="rhythm-options" key={timer.category}>
+          <summary>
+            {timer.category === 'Walking' ? 'Walking beat' : 'Running beat and metronome'}
+          </summary>
+          <SessionRhythm
+            volume={volume}
+            key={timer.category}
+            category={timer.category}
+            entries={entries}
+            status={timer.status}
+          />
+        </details>
       )}
     </article>
   );
 }
 // Start here to trace a session. App owns the saved data and a separate, editable draft.
 // Follow saveActivity to see how a valid draft becomes a history entry.
-function App() {
+function App({ demo, initial, changeMode }) {
+  const [live, setLive] = useState(() => readTimer().status !== 'idle');
+  const [welcome, setWelcome] = useState(
+    () => !demo && !live && !initial.activities.length && !store.get('rytmo-intro'),
+  );
+  const [tour, setTour] = useState(false);
+  function showTimer() {
+    const tracker = document.getElementById('session-tracker');
+    tracker.focus({ preventScroll: true });
+    tracker.scrollIntoView({
+      block: 'center',
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+    });
+  }
+  function explore() {
+    if (live) {
+      setBanner('Finish or reset your session before exploring the demo.');
+      return;
+    }
+    changeMode(data);
+  }
+  function showTour() {
+    setPage('Overview');
+    setCustomize(false);
+    setWelcome(false);
+    setTour(true);
+  }
   const [volume, setVolume] = useState(readVolume);
   function changeVolume(value) {
     setVolume(value);
-    try {
-      localStorage.setItem('rytmo-volume', String(value));
-    } catch {
-      /* Keep the change in memory. */
-    }
+    store.set('rytmo-volume', String(value));
   }
-  const [intro] = useState(() => !store.get('rytmo-intro'));
+  const [intro] = useState(() => !demo && !store.get('rytmo-intro'));
   useEffect(() => {
     store.set('rytmo-intro', 'seen');
   }, []);
-  // React calls readSaved when App first opens. Later changes come from setData.
-  const [data, setData] = useState(readSaved),
+  const [data, setData] = useState(initial),
     [page, setPage] = useState('Overview'),
     [draft, setDraft] = useState(emptyDraft),
     [editing, setEditing] = useState(null),
@@ -556,8 +634,8 @@ function App() {
   }, [data.theme]);
   const day = useLocalDay();
   useEffect(() => {
-    window.scrollTo(0, 0);
-  }, [page]);
+    if (!tour) window.scrollTo(0, 0);
+  }, [page, tour]);
   // Derive the numbers from the log so edits, deletions and Undo update the same dashboard.
   // Records use the whole history. Weekly totals use just the seven dates ending today.
   const records = useMemo(() => bestPaces(data.activities), [data.activities]);
@@ -582,7 +660,13 @@ function App() {
   useActivityReminder(
     day,
     latest?.date,
-    data.reminders.enabled && page === 'Overview' && !replayOpen && !reviewEntry,
+    !demo &&
+      !welcome &&
+      !tour &&
+      data.reminders.enabled &&
+      page === 'Overview' &&
+      !replayOpen &&
+      !reviewEntry,
     data.reminders.days,
     setBanner,
   );
@@ -606,59 +690,7 @@ function App() {
     setBanner('');
     setConfirmClear(false);
     setUndo(null);
-    const samples = [
-      {
-        daysAgo: 0,
-        category: 'Walking',
-        duration: 30,
-        distance: 3,
-        energy: 4,
-        note: 'Easy afternoon walk',
-      },
-      {
-        daysAgo: 1,
-        category: 'Cycling',
-        duration: 40,
-        distance: 12,
-        energy: 5,
-        note: 'Ride around the park',
-      },
-      { daysAgo: 3, category: 'Yoga', duration: 25, energy: 4, note: 'Short stretch session' },
-      { daysAgo: 5, category: 'Running', duration: 35, distance: 5, energy: 3, note: 'Steady jog' },
-      { daysAgo: 7, category: 'Walking', duration: 20, distance: 2, energy: 4, note: 'Morning loop' },
-      {
-        daysAgo: 8,
-        category: 'Walking',
-        duration: 24,
-        distance: 2.5,
-        energy: 5,
-        note: 'Brisk riverside walk',
-      },
-      {
-        daysAgo: 10,
-        category: 'Walking',
-        duration: 32,
-        distance: 3,
-        energy: 3,
-        note: 'Easy trail walk',
-      },
-      {
-        daysAgo: 11,
-        category: 'Walking',
-        duration: 18,
-        distance: 1.8,
-        energy: 4,
-        note: 'Evening stroll',
-      },
-      {
-        daysAgo: 13,
-        category: 'Walking',
-        duration: 26,
-        distance: 2.7,
-        energy: 4,
-        note: 'Walk around the lake',
-      },
-    ].map((a, i) => ({ ...a, id: `sample-${i + 1}`, date: shiftKey(todayKey(), -a.daysAgo) }));
+    const samples = sampleActivities();
     setData((s) => ({
       ...s,
       activities: [...s.activities.filter((a) => !a.id.startsWith('sample-')), ...samples],
@@ -850,6 +882,18 @@ function App() {
         />
       </aside>
       <main>
+        {welcome && <Welcome onClose={() => setWelcome(false)} onDemo={explore} onTour={showTour} />}
+        {tour && <Tour onClose={() => setTour(false)} />}
+        {demo && (
+          <div className="demo-bar">
+            <span>
+              <b>Demo mode</b> · Changes disappear on exit or refresh.
+            </span>
+            <button className="secondary" onClick={() => changeMode(null)}>
+              Exit demo
+            </button>
+          </div>
+        )}
         {storageFailed && (
           <p className="panel" role="alert">
             Browser storage is blocked or full. Changes may be lost when you refresh or close this tab.
@@ -958,7 +1002,8 @@ function App() {
           <OverviewHeading
             onAdd={() => addActivityForDay(day)}
             title={story.title}
-            onReplay={() => setReplayOpen(true)}
+            live={live}
+            onSession={showTimer}
           />
         )}
         {replayOpen && (
@@ -971,15 +1016,18 @@ function App() {
         )}
         {page === 'Overview' && (
           <div className="quick-start">
-            {!data.activities.length && (
-              <>
-                <button className="secondary" onClick={addSampleData}>
-                  Add sample data
-                </button>
-              </>
+            {!demo && (
+              <button className="quiet" onClick={explore}>
+                Explore demo
+              </button>
+            )}
+            {demo && (
+              <button className="quiet" onClick={() => setReplayOpen(true)}>
+                Watch a sample week
+              </button>
             )}
             <button className="quiet" aria-pressed={customize} onClick={() => setCustomize(!customize)}>
-              {customize ? 'Done customizing' : 'Customize layout'}
+              {customize ? 'Done' : 'Rearrange dashboard'}
             </button>
           </div>
         )}
@@ -1053,6 +1101,7 @@ function App() {
             milestones: <MilestonePanel activities={data.activities} goal={data.goal} popup />,
             timer: (
               <ActivityTimer
+                onLive={setLive}
                 away={page !== 'Overview'}
                 notify={setBanner}
                 volume={volume}
@@ -1117,63 +1166,77 @@ function App() {
                   </select>
                   {errors.energy && <small className="error">{errors.energy}</small>}
                 </label>
-                {distanceActivities.includes(draft.category) && (
-                  <label className="wide">
-                    Distance in km (optional)
-                    <input
-                      inputMode="decimal"
-                      placeholder="e.g. 3.5"
-                      value={draft.distance ?? ''}
-                      onChange={(event) => setDraft({ ...draft, distance: event.target.value })}
-                    />
-                    <small>
-                      {distanceHint(draft.category)} Maximum average speed: {speedLimits[draft.category]}{' '}
-                      km/h.
-                    </small>
-                    {hasDistance(draft) &&
-                      draft.duration &&
-                      (distanceError(draft) ? (
-                        <small className="error" role="alert">
-                          {distanceError(draft)}
-                        </small>
-                      ) : (
-                        <small>
-                          Average {usesPace(draft.category) ? 'pace' : 'speed'} · {pace(draft)}
-                        </small>
-                      ))}
-                  </label>
-                )}
-                {liftingActivities.includes(draft.category) && (
-                  <label className="wide">
-                    External weight in kg (optional)
-                    <input
-                      inputMode="decimal"
-                      placeholder="e.g. 12.5"
-                      value={draft.weight ?? ''}
-                      onChange={(event) => setDraft({ ...draft, weight: event.target.value })}
-                    />
-                    <small>
-                      Enter the external weight for one repetition or hold. Leave blank for bodyweight
-                      exercises. Maximum: {weightLimits[draft.category]} kg.
-                    </small>
-                    {hasWeight(draft) && !validWeight(draft.weight, draft.category) && (
-                      <small className="error" role="alert">
-                        Enter more than 0 and up to {weightLimits[draft.category]} kg for this activity.
+                <details
+                  className="wide optional-fields"
+                  open={Boolean(editing || errors.distance || errors.weight || errors.note)}
+                >
+                  <summary>
+                    {distanceActivities.includes(draft.category)
+                      ? 'Distance and note'
+                      : liftingActivities.includes(draft.category)
+                        ? 'Weight and note'
+                        : 'Add a note'}{' '}
+                    (optional)
+                  </summary>
+                  {distanceActivities.includes(draft.category) && (
+                    <label className="wide">
+                      Distance in km (optional)
+                      <input
+                        inputMode="decimal"
+                        placeholder="e.g. 3.5"
+                        value={draft.distance ?? ''}
+                        onChange={(event) => setDraft({ ...draft, distance: event.target.value })}
+                      />
+                      <small>
+                        {distanceHint(draft.category)} Maximum average speed:{' '}
+                        {speedLimits[draft.category]} km/h.
                       </small>
-                    )}
+                      {hasDistance(draft) &&
+                        draft.duration &&
+                        (distanceError(draft) ? (
+                          <small className="error" role="alert">
+                            {distanceError(draft)}
+                          </small>
+                        ) : (
+                          <small>
+                            Average {usesPace(draft.category) ? 'pace' : 'speed'} · {pace(draft)}
+                          </small>
+                        ))}
+                    </label>
+                  )}
+                  {liftingActivities.includes(draft.category) && (
+                    <label className="wide">
+                      External weight in kg (optional)
+                      <input
+                        inputMode="decimal"
+                        placeholder="e.g. 12.5"
+                        value={draft.weight ?? ''}
+                        onChange={(event) => setDraft({ ...draft, weight: event.target.value })}
+                      />
+                      <small>
+                        Enter the external weight for one repetition or hold. Leave blank for bodyweight
+                        exercises. Maximum: {weightLimits[draft.category]} kg.
+                      </small>
+                      {hasWeight(draft) && !validWeight(draft.weight, draft.category) && (
+                        <small className="error" role="alert">
+                          Enter more than 0 and up to {weightLimits[draft.category]} kg for this
+                          activity.
+                        </small>
+                      )}
+                    </label>
+                  )}
+                  <label className="wide">
+                    Note <small>(optional, up to 200 characters)</small>
+                    <textarea
+                      maxLength="200"
+                      rows="3"
+                      placeholder="How did it feel?"
+                      value={draft.note}
+                      onChange={(e) => setDraft({ ...draft, note: e.target.value })}
+                    />
+                    {errors.note && <small className="error">{errors.note}</small>}
                   </label>
-                )}
-                <label className="wide">
-                  Note <small>(optional, up to 200 characters)</small>
-                  <textarea
-                    maxLength="200"
-                    rows="3"
-                    placeholder="How did it feel?"
-                    value={draft.note}
-                    onChange={(e) => setDraft({ ...draft, note: e.target.value })}
-                  />
-                  {errors.note && <small className="error">{errors.note}</small>}
-                </label>
+                </details>
               </div>
               {longCheck === draft && (
                 <p className="error" role="alert">
@@ -1269,7 +1332,7 @@ function App() {
                           {a.distance} km · {distanceError(a) ? 'Check distance or duration' : pace(a)}
                           {records.get(a.category)?.id === a.id && (
                             <strong className="pace-pr">
-                              {usesPace(a.category) ? 'Pace PR' : 'Speed PR'}
+                              {usesPace(a.category) ? 'Best pace' : 'Best speed'}
                             </strong>
                           )}
                         </span>
@@ -1311,6 +1374,20 @@ function App() {
         )}
         {page === 'Settings' && (
           <div className="settings-grid">
+            <section className="panel wide starter-tools">
+              <h2>Getting started</h2>
+              <button className="secondary" onClick={showTour}>
+                Take the tour
+              </button>
+              <button className="secondary" onClick={() => setReplayOpen(true)}>
+                Watch a sample week
+              </button>
+              {!demo && (
+                <button className="secondary" onClick={explore}>
+                  Explore demo
+                </button>
+              )}
+            </section>
             <section className="panel">
               <h2>Weekly goal</h2>
               <p className="muted">Today and the previous six days.</p>
@@ -1360,9 +1437,9 @@ function App() {
             <section className="panel wide">
               <div className="sample-controls">
                 <div>
-                  <b>Demo activities</b>
+                  <b>Add samples to this log</b>
                   <p className="muted">
-                    Load nine sample sessions, then choose Walking in the session timer to try the beat.
+                    These nine fictional sessions count toward this log’s goals and badges until cleared.
                   </p>
                 </div>
                 <div className="form-actions">
@@ -1397,4 +1474,25 @@ function App() {
     </div>
   );
 }
-createRoot(document.getElementById('root')).render(<App />);
+// Remount on each switch so forms, timers and Undo cannot cross between logs.
+// Keep the original data in memory even if browser storage is unavailable.
+function Rytmo() {
+  const [original, setOriginal] = useState(readSaved);
+  const [demo, setDemo] = useState(null);
+  function changeMode(current) {
+    store.useDemo(Boolean(current));
+    if (current) {
+      setOriginal(current);
+      setDemo({ ...readSaved(), theme: current.theme, activities: sampleActivities() });
+    } else setDemo(null);
+  }
+  return (
+    <App
+      key={demo ? 'demo' : 'saved'}
+      demo={Boolean(demo)}
+      initial={demo || original}
+      changeMode={changeMode}
+    />
+  );
+}
+createRoot(document.getElementById('root')).render(<Rytmo />);

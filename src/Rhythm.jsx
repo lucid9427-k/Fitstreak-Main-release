@@ -126,6 +126,7 @@ export function SessionRhythm({entries,status,category,volume}){
   }
   return <div className="run-rhythm">
     <div className="tempo-title"><b>{category} rhythm</b><strong>{bpm} BPM</strong></div>
+    <small>BPM means beats per minute.</small>
     <p>{history.average ? history.average+(history.demo?' across ':' across your last ')+history.count+(history.demo?' sample ':' ')+unit+'s' :
       'Log '+(5-history.count)+' more '+unit+(history.count===4?'':'s')+' with distance for a suggested tempo.'}</p>
     {!walking && <div className="run-sound" role="group" aria-label="Running sound">

@@ -6,7 +6,11 @@ Rytmo is my browser-based activity tracker for the **FitStreak** challenge in th
 
 ## Try the demo
 
-On an empty Overview, choose **Add sample data**. The four tabs are Overview, Activity log, Achievements and Settings. Open **Settings → Add sample data** to load nine fictional sessions, including six walks. With the default goal, Overview shows 130 of 150 minutes, 4 active days and 87% progress. Add a 20-minute session to reach the goal. Clear sample data removes only the built-in entries.
+On a first visit, **Get started** opens Overview. **Take a quick tour** highlights the activity chain, goal, timer and medals. Repeat it from **Settings → Take the tour**.
+
+Choose **Explore demo** on the welcome screen, Overview or Settings. Try nine fictional sessions, including six walks and a comeback. Overview shows 130 of 150 minutes, 4 active days and 87% progress. Add a 20-minute activity to reach the goal. Demo edits, timers, preferences and layout changes stay in memory. **Exit demo** or refresh to return to your saved log. Finish or reset any active session before entering the demo.
+
+**Settings → Add sample data** adds those sessions directly to the current log. **Clear sample data** removes only the built-in entries.
 
 Allow browser storage to keep entries after refreshing. If storage is blocked or full, Rytmo warns you that changes may be lost.
 
@@ -27,7 +31,7 @@ Both views show the same fictional week.
 
 ## Core features
 
-- **Log a session.** Select a day in the chain or choose Add activity. Use recent activity chips or expand All activities. Choose the date, activity, duration in whole minutes (2–600), energy after activity (1–5) and an optional note of up to 200 characters.
+- **Log a session.** Select a day in the chain or choose **Log an activity**. Expand the optional section for a note and, where applicable, distance or weight. Use recent activity chips or expand All activities. Choose the date, activity, duration in whole minutes (2–600), energy after activity (1–5) and an optional note of up to 200 characters.
 - **Saved history.** Open Activity log to see the newest dates first. Entries, settings and dashboard order stay in localStorage in this browser on this site. Clearing site data removes them.
 - **Edit and delete.** Changes recalculate totals, charts, records and badges. Use **Undo** within nine seconds to restore the last deleted entry.
 - **Search and filter.** Combine category, inclusive start and end dates, and a search in activity names or notes. The filtered total reflects matching sessions.
@@ -38,7 +42,7 @@ Open **More insights** under the two weekly alerts for extra activity patterns.
 
 ## Walking and running rhythm
 
-Open **Overview → Track a session** and choose **Walking** or **Running**. With sample data loaded, choose Walking, tap **Enable the beat for this walk**, then **Start timer**. The six sample walks average 10:00 min/km and suggest 120 BPM. Enable the beat before starting or tap **Play beat** while timing. For **Running**, switch between **Beat** and **Metronome** before or during a run. The metronome clicks once per beat at the displayed BPM. Rytmo remembers the running sound on this device. The beat, bass and melody are generated locally with the Web Audio API. Drag the tempo slider from 80 to 210 BPM or use − and + for five-BPM steps. In **Settings → Sound and touch**, adjust beat and metronome volume (70% by default). Changes apply during playback and are saved in this browser. Pausing the timer pauses the beat. Keep the page in the foreground for reliable playback.
+Select **Overview → Start a session** and choose **Walking** or **Running**. With sample data loaded, choose Walking, expand **Walking beat**, tap **Enable the beat for this walk**, then **Start timer**. The six sample walks average 10:00 min/km and suggest 120 BPM. Enable the beat before starting or tap **Play beat** while timing. For **Running**, open **Running beat and metronome** and switch between **Beat** and **Metronome** before or during a run. The metronome clicks once per beat at the displayed BPM. Rytmo remembers the running sound on this device. The beat, bass and melody are generated locally with the Web Audio API. Drag the tempo slider from 80 to 210 BPM or use − and + for five-BPM steps. In **Settings → Sound and touch**, adjust beat and metronome volume (70% by default). Changes apply during playback and are saved in this browser. Pausing the timer pauses the beat. Keep the page in the foreground for reliable playback.
 
 Rytmo uses the latest 5–10 sessions with valid distances for the selected activity. Until five personal walks are available, a labelled demo can use the sample walks alone. Personal and sample sessions are never mixed. Walking starts at 110 BPM without history. The walking estimate starts at 120 BPM for 10 min/km and changes by 5 BPM per minute/km, limited to 80–140 BPM. Average pace is total minutes divided by total kilometres. The running tempo is 160 BPM at 6 min/km, increasing by 8 BPM for each minute per km faster, rounded and limited to 120–190 BPM. This estimates a tempo from pace. It does not measure step cadence. Before five runs, the default is 150 BPM.
 
@@ -48,8 +52,8 @@ Rytmo uses the latest 5–10 sessions with valid distances for the selected acti
 - The trophy cabinet opens on All and shows five tiers, the next target and the first qualifying date in the current activity history. The Platinum comeback medal marks a return after at least three full quiet days.
 - In Settings, enable sound effects or vibration on supported devices. Both are off by default. Vibration gives short taps when navigating, selecting a day, moving cards, adjusting tempo, using timer controls and saving entries. The session beat has its own control.
 
-- Select a day in the 14-day streak chain for its log. A comeback marker follows three or more quiet days. Replay sample shows a fictional week.
-- Choose **Customize layout**, then hold a six-dot handle to rearrange overview cards or tap it to move or reset them. Settings offers two palettes with dark, light and system modes.
+- Select a day in the 14-day streak chain for its log. A comeback marker follows three or more quiet days. **Watch a sample week** in Settings or demo mode shows a fictional week.
+- Choose **Rearrange dashboard**, then hold a six-dot handle to rearrange overview cards or tap it to move or reset them. Settings offers two palettes with dark, light and system modes.
 - Time a session, pause or resume, then review it before saving. On other tabs, tap the activity in the mini timer to expand its controls. Reloading restores a paused timer. Optional hydration prompts appear every 20 active minutes.
 - In Settings, set inactivity reminders for 1–7 whole days, default 2. They appear on Overview when due, including on return after a break. There are no background notifications when the site is closed.
 - Optional distances and external loads are checked by activity. See the table below.

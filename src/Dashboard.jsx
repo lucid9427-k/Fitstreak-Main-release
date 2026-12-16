@@ -1,8 +1,9 @@
+import { store } from './storage.js';
 import { tap } from './feedback.js';
 import React, { useEffect, useRef, useState } from 'react';
 
 const names = {
-  rhythm: 'Recent rhythm',
+  rhythm: 'Last 14 days',
   alerts: 'Your week so far',
   chart: 'Weekly charts',
   timer: 'Session timer',
@@ -14,7 +15,7 @@ const layoutKey = 'rytmo-overview-order-v1';
 // Keep saved cards in the chosen order, skip retired cards and append any new ones.
 function readOrder() {
   try {
-    const saved = JSON.parse(localStorage.getItem(layoutKey));
+    const saved = JSON.parse(store.get(layoutKey));
     if (Array.isArray(saved))
       return [...new Set([...saved.filter((k) => defaults.includes(k)), ...defaults])];
   } catch {
@@ -85,10 +86,9 @@ export function Dashboard({ cards, visible, customize }) {
     tap(15);
     setOrder(next);
     setMenu(null);
-    try {
-      localStorage.setItem(layoutKey, JSON.stringify(next));
+    if (store.set(layoutKey, JSON.stringify(next))) {
       setMessage(text);
-    } catch {
+    } else {
       setMessage('Layout changed for this visit only.');
     }
   }
