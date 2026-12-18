@@ -6,6 +6,7 @@ import { readVolume, tap } from './feedback.js';
 import { todayKey, restoreActivities, goalPercent } from './history.js';
 import { feedback, FeedbackSettings, SessionRhythm } from './Rhythm.jsx';
 import { ChartDetails, insights } from './Overview.jsx';
+import { usePhoneLayout } from './WeekCarousel.jsx';
 import { Dashboard } from './Dashboard.jsx';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -174,16 +175,16 @@ function StreakHero({ activities, goal, minutes, end = todayKey(), onAddDay, onG
   const [editingGoal, setEditingGoal] = useState(false);
   const week = weekEntries(activities, end);
   const Goal = onGoal ? 'button' : 'div';
-  // The chain shows 14 days. Add every session on each date to choose its colour.
-  const chain = Array.from({ length: 14 }, (_, i) => {
-    const date = shiftKey(end, i - 13);
+  const dayCount = usePhoneLayout() ? 7 : 14;
+  const chain = Array.from({ length: dayCount }, (_, i) => {
+    const date = shiftKey(end, i + 1 - dayCount);
     return {
       date,
       minutes: activities.filter((a) => a.date === date).reduce((n, a) => n + a.duration, 0),
     };
   });
   // A date appears only once in a Set, even if the user logged three sessions that day.
-  // Count the full history so a streak can grow beyond the 14 visible days.
+  // Count the full history so a streak can grow beyond the visible days.
   const active = new Set(activities.map((a) => a.date));
   let streak = 0;
   // If today is still empty, start with yesterday. Stop at the first missing day.
@@ -198,7 +199,7 @@ function StreakHero({ activities, goal, minutes, end = todayKey(), onAddDay, onG
       <div className="chain-panel">
         <div className="chain-days">
           <div className="chain-heading">
-            <b>Last 14 days</b>
+            <b>Last {dayCount} days</b>
           </div>
           <ComebackChain chain={chain} activities={activities} end={end} onAddDay={onAddDay} />
         </div>
@@ -526,6 +527,7 @@ function App({ demo, initial, changeMode }) {
   const [welcome, setWelcome] = useState(
     () => !demo && !live && !initial.activities.length && !store.get('rytmo-intro'),
   );
+  const phone = usePhoneLayout();
   const [tour, setTour] = useState(false);
   function showTimer() {
     const tracker = document.getElementById('session-tracker');
@@ -878,7 +880,7 @@ function App({ demo, initial, changeMode }) {
       </aside>
       <main>
         {welcome && <Welcome onClose={() => setWelcome(false)} onDemo={explore} onTour={showTour} />}
-        {tour && <Tour onClose={() => setTour(false)} />}
+        {tour && <Tour phone={phone} onClose={() => setTour(false)} />}
         {demo && (
           <div className="demo-bar">
             <span>
@@ -1034,6 +1036,8 @@ function App({ demo, initial, changeMode }) {
           </div>
         )}
         <Dashboard
+          phone={phone}
+          touring={tour}
           customize={customize}
           visible={page === 'Overview'}
           cards={{
@@ -1101,7 +1105,6 @@ function App({ demo, initial, changeMode }) {
                 )}
               </article>
             ),
-            milestones: <MilestonePanel activities={data.activities} goal={data.goal} popup />,
             timer: (
               <ActivityTimer
                 onLive={setLive}

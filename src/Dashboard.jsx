@@ -1,3 +1,4 @@
+import { WeekCarousel } from './WeekCarousel.jsx';
 import { store } from './storage.js';
 import { tap } from './feedback.js';
 import React, { useEffect, useRef, useState } from 'react';
@@ -7,9 +8,8 @@ const names = {
   alerts: 'Your week so far',
   chart: 'Weekly charts',
   timer: 'Session timer',
-  milestones: 'Milestones',
 };
-const defaults = ['rhythm', 'alerts', 'timer', 'milestones', 'chart'];
+const defaults = ['rhythm', 'alerts', 'timer', 'chart'];
 const layoutKey = 'rytmo-overview-order-v1';
 
 // Keep saved cards in the chosen order, skip retired cards and append any new ones.
@@ -24,8 +24,11 @@ function readOrder() {
   return defaults;
 }
 
-export function Dashboard({ cards, visible, customize }) {
-  const [order, setOrder] = useState(readOrder);
+export function Dashboard({ cards, visible, customize, phone, touring }) {
+  const [savedOrder, setOrder] = useState(readOrder);
+  // Keep the desktop chart position when the phone shows both views together.
+  const order = phone ? savedOrder.filter((id) => id !== 'chart') : savedOrder;
+  const label = (id) => (phone && id === 'rhythm' ? 'Week overview' : names[id]);
   const [menu, setMenu] = useState(null);
   const [drag, setDrag] = useState(null);
   const [message, setMessage] = useState('');
@@ -69,7 +72,7 @@ export function Dashboard({ cards, visible, customize }) {
       cancel();
       setMenu(null);
     }
-  }, [visible, customize]);
+  }, [visible, customize, phone]);
 
   useEffect(() => {
     if (!menu) return;
@@ -98,7 +101,8 @@ export function Dashboard({ cards, visible, customize }) {
     const next = order.filter((k) => k !== id);
     const index = order.indexOf(target);
     next.splice(index, 0, id);
-    commit(next, names[id] + ' moved to position ' + (index + 1));
+    if (phone) next.splice(savedOrder.indexOf('chart'), 0, 'chart');
+    commit(next, label(id) + ' moved to position ' + (index + 1));
     requestAnimationFrame(() => document.getElementById('move-' + id)?.focus());
   }
 
@@ -177,7 +181,7 @@ export function Dashboard({ cards, visible, customize }) {
   return (
     <section
       className="dashboard"
-      data-default={order.join() === defaults.join()}
+      data-default={savedOrder.join() === defaults.join()}
       data-away={!visible}
       data-customize={customize}
       aria-label="Overview cards"
@@ -218,7 +222,7 @@ export function Dashboard({ cards, visible, customize }) {
               <button
                 id={'move-' + id}
                 className="tile-grip"
-                aria-label={'Move ' + names[id]}
+                aria-label={'Move ' + label(id)}
                 aria-expanded={menu === id}
                 title="Hold and drag, or tap to reorder"
                 onClick={() => setMenu(menu === id ? null : id)}
@@ -243,13 +247,21 @@ export function Dashboard({ cards, visible, customize }) {
                 <button onClick={() => setMenu(null)}>Close</button>
               </div>
             )}
-            {cards[id]}
+            {phone && id === 'rhythm' ? (
+              <WeekCarousel
+                key={touring ? 'tour' : 'overview'}
+                rhythm={cards.rhythm}
+                chart={cards.chart}
+              />
+            ) : (
+              cards[id]
+            )}
           </div>
         );
       })}
       {drag && (
         <div className="tile-ghost" ref={ghost}>
-          {names[drag.id]}
+          {label(drag.id)}
         </div>
       )}
       <span className="layout-status" role="status">

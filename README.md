@@ -6,7 +6,7 @@ Rytmo is my browser-based activity tracker for the **FitStreak** challenge in th
 
 ## Try the demo
 
-On a first visit, **Get started** opens Overview. **Take a quick tour** highlights the activity chain, goal, timer and medals. Repeat it from **Settings → Take the tour**.
+On a first visit, **Get started** opens Overview. **Take a quick tour** highlights the activity chain, goal, timer and weekly alerts. Repeat it from **Settings → Take the tour**.
 
 Choose **Explore demo** on the welcome screen, Overview or Settings. Try nine fictional sessions, including six walks and a comeback. Overview shows 130 of 150 minutes, 4 active days and 87% progress. Add a 20-minute activity to reach the goal. Demo edits, timers, preferences and layout changes stay in memory. **Exit demo** or refresh to return to your saved log. Finish or reset any active session before entering the demo.
 
@@ -52,12 +52,12 @@ Rytmo uses the latest 5–10 sessions with valid distances for the selected acti
 - The trophy cabinet opens on All and shows five tiers, the next target and the first qualifying date in the current activity history. The Platinum comeback medal marks a return after at least three full quiet days.
 - In Settings, enable sound effects or vibration on supported devices. Both are off by default. Vibration gives short taps when navigating, selecting a day, moving cards, adjusting tempo, using timer controls and saving entries. The session beat has its own control.
 
-- Select a day in the 14-day streak chain for its log. A comeback marker follows three or more quiet days. **Watch a sample week** in Settings or demo mode shows a fictional week. Select any weekday to jump to it, or change playback speed from 0.5× to 2×.
+- Select a day in the chain to open its log. Phones show the last 7 days and weekly breakdown in one card. Wider screens show 14 days and a separate chart. Streaks always use your full activity history. A comeback marker follows three or more quiet days. **Watch a sample week** in Settings or demo mode shows a fictional week. Select any weekday to jump to it, or change playback speed from 0.5× to 2×.
 - Use **Rearrange dashboard** in the desktop sidebar or below the mobile actions, then hold a six-dot handle to rearrange overview cards or tap it to move or reset them. Settings offers two palettes with dark, light and system modes.
 - Time a session, pause or resume, then review it before saving. On other tabs, tap the activity in the mini timer to expand its controls. Reloading restores a paused timer. Optional hydration prompts appear every 20 active minutes.
 - In Settings, set inactivity reminders for 1–7 whole days, default 2. They appear on Overview when due, including on return after a break. There are no background notifications when the site is closed.
 - Optional distances and external loads are checked by activity. See the table below.
-- Earn milestones for cumulative distance, lifting time, distinct lifting days and consistency. A gain of at least 5% over the previous best speed or load in the same activity earns a personal record badge. Sample entries count until cleared.
+- Open Achievements (Trophies on phones) to see milestones for cumulative distance, lifting time, distinct lifting days and consistency. A gain of at least 5% over the previous best speed or load in the same activity earns a personal record badge. Sample entries count until cleared.
 
 ## Activity checks
 

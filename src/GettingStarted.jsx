@@ -66,13 +66,13 @@ const stops = [
     'Choose an activity and start the timer. After two minutes, review the session before saving.',
   ],
   [
-    '.milestone-launch',
-    'Find your medals',
-    'See what you’ve earned and how close you are to your next achievement.',
+    '[data-tile="alerts"]',
+    'Your week so far',
+    'Check how many minutes remain and see suggestions based on your recent activities.',
   ],
 ];
 
-export function Tour({ onClose }) {
+export function Tour({ onClose, phone }) {
   const dialog = useRef(null),
     focus = useRef(null),
     tip = useRef(null);
@@ -88,8 +88,8 @@ export function Tour({ onClose }) {
   }, []);
   useLayoutEffect(() => {
     // Locate the actual card, even if the user has rearranged the dashboard.
-    const target = document.querySelector('.dashboard ' + selector);
     function position() {
+      const target = document.querySelector('.dashboard ' + selector);
       const panel = tip.current;
       const pad = 12;
       const top = document.querySelector('.demo-bar')?.offsetHeight || 0;
@@ -117,7 +117,7 @@ export function Tour({ onClose }) {
     position();
     window.addEventListener('resize', position);
     return () => window.removeEventListener('resize', position);
-  }, [selector]);
+  }, [selector, phone]);
   return (
     <dialog className="tour" ref={dialog} aria-label="Overview tour" onCancel={onClose}>
       <div className="tour-focus" ref={focus} />
@@ -126,7 +126,7 @@ export function Tour({ onClose }) {
           <small>
             Step {step + 1} of {stops.length}
           </small>
-          <h2>{title}</h2>
+          <h2>{phone && step === 0 ? 'Your last 7 days' : title}</h2>
           <p>{description}</p>
         </div>
         <div className="tour-actions">

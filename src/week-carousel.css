@@ -1,0 +1,61 @@
+/* Leave vertical scrolling and pinch zoom to the browser. */
+.week-carousel {
+  position: relative;
+  touch-action: pan-y pinch-zoom;
+}
+.week-arrow {
+  position: absolute;
+  top: 6px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  color: var(--accent-dark);
+}
+.week-arrow.previous {
+  left: 4px;
+}
+.week-arrow.previous svg {
+  transform: rotate(180deg);
+}
+.week-arrow.next {
+  right: 4px;
+}
+.week-arrow:is(:hover, :focus-visible) {
+  background: var(--accent-soft);
+}
+.week-carousel .chain-panel .chain-heading {
+  display: flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 0 0 0 34px;
+}
+.week-carousel .chain-panel .streak-number {
+  top: 14px;
+  right: 50px;
+  min-height: 30px;
+}
+.week-carousel .analytics {
+  padding: 12px 14px 16px;
+}
+.week-carousel .analytics h2 {
+  font-size: 18px;
+  line-height: 1.25;
+  padding-inline: 32px;
+  min-height: 32px;
+  display: grid;
+  place-items: center;
+  text-align: center;
+}
+@media (max-width: 370px) {
+  .week-carousel .chain-heading b,
+  .week-carousel .analytics h2 {
+    font-size: 16px;
+  }
+  .week-carousel .chain-panel .streak-number {
+    gap: 4px;
+  }
+}
