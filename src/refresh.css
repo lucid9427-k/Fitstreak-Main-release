@@ -96,6 +96,43 @@ nav button[aria-current='page'] {
 .chain-days {
   min-width: 0;
   padding-right: 20px;
+  /* Longer sessions get brighter on dark surfaces and deeper on light ones. */
+  --level1: #487ddd;
+  --level2: #42a5ff;
+  --level3: #39d5df;
+  --level4: #a2f8c4;
+}
+[data-scheme='amber'] .chain-days {
+  --level1: #d66b39;
+  --level2: #ff9426;
+  --level3: #ffca42;
+  --level4: #fff1a1;
+}
+[data-theme='light'] .chain-days {
+  --level1: #4285bb;
+  --level2: #145ccc;
+  --level3: #006054;
+  --level4: #092f47;
+}
+[data-theme='light'][data-scheme='amber'] .chain-days {
+  --level1: #bc7200;
+  --level2: #bf490c;
+  --level3: #922924;
+  --level4: #511b0d;
+}
+.chain-days .day-button i:not(.active) {
+  border-color: color-mix(in srgb, var(--text) 43%, var(--surface));
+}
+.chain-days .day-button i.active,
+.chain-days .legend i {
+  border-color: transparent;
+}
+.chain-days .legend i {
+  width: 12px;
+}
+.chain-days .legend {
+  color: var(--text);
+  gap: clamp(6px, 2vw, 14px);
 }
 .chain-panel .chain-grid {
   grid-template-columns: repeat(7, minmax(0, 1fr));
