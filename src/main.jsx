@@ -1,57 +1,39 @@
 import '@fontsource-variable/space-grotesk/index.css';
 import '@fontsource-variable/instrument-sans/index.css';
-import { Sheet, GoalForm, Notice } from './Controls.jsx';
-import { ActivityIcon } from './ActivityPicker.jsx';
+import { GoalForm, Notice } from './Controls.jsx';
+import { ActivityEditor } from './ActivityEditor.jsx';
+import { ActivityTimer, readTimer } from './ActivityTimer.jsx';
+import { OverviewHeading, StreakHero } from './StreakHero.jsx';
 import { readVolume, tap } from './feedback.js';
-import { todayKey, restoreActivities, goalPercent } from './history.js';
-import { feedback, FeedbackSettings, SessionRhythm } from './Rhythm.jsx';
+import { todayKey } from './history.js';
+import { feedback, FeedbackSettings } from './Rhythm.jsx';
 import { ChartDetails, insights } from './Overview.jsx';
 import { usePhoneLayout } from './WeekCarousel.jsx';
 import { Dashboard } from './Dashboard.jsx';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import './styles.css';
-import { EnergyPicker, Duration, EnergyDots, GoalRing } from './ActivityControls.jsx';
+import { ActivityHistory, emptyFilters } from './ActivityHistory.jsx';
 import './refresh.css';
+import { validateActivity, matchesFilters } from './activity.js';
 import { store } from './storage.js';
 import { Welcome, Tour } from './GettingStarted.jsx';
 import { newAwards } from './milestones.js';
 import { Achievements, MilestonePanel, Celebration } from './Achievements.jsx';
-import {
-  distanceActivities,
-  hasDistance,
-  distanceError,
-  pace,
-  bestPaces,
-  liftingActivities,
-  hasWeight,
-  validWeight,
-  weightLimits,
-  speedLimits,
-  usesPace,
-  distanceHint,
-  longSession,
-} from './pace.js';
-import { Reminders, defaultReminders, reminderDue, useHydration } from './Reminders.jsx';
+import { hasDistance, bestPaces, hasWeight, longSession } from './pace.js';
+import { Reminders, reminderDue } from './Reminders.jsx';
 import brandMark from './rytmo.svg';
 import { Navigation } from './Navigation.jsx';
-import { ComebackChain, WeekReplay, calendarGap } from './WeekReplay.jsx';
+import { WeekReplay, calendarGap } from './WeekReplay.jsx';
 
-const MIN_ACTIVITY_MINUTES = 2;
-import { ActivityPicker, CATEGORIES, recentActivities } from './ActivityPicker.jsx';
-const STORAGE_KEY = 'fitstreak-judge-v1';
+import { shiftKey, weekEntries, getSmartAlerts, suggestedDuration } from './week.js';
+import { recentActivities } from './ActivityPicker.jsx';
+import { STORAGE_KEY, savedLog, demoLog, saveRecord } from './log.js';
 // crypto.randomUUID only exists on secure (https or localhost) pages.
 const newId = () =>
   globalThis.crypto?.randomUUID
     ? globalThis.crypto.randomUUID()
     : 'id-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
-// Move by local calendar days so a clock change cannot shift a session to another date.
-const shiftKey = (key, amount) => {
-  const [y, m, d] = key.split('-').map(Number);
-  const date = new Date(y, m - 1, d);
-  date.setDate(date.getDate() + amount);
-  return todayKey(date);
-};
 const emptyDraft = () => ({
   date: todayKey(),
   category: 'Walking',
@@ -116,143 +98,6 @@ function sampleActivities() {
   ].map((a, i) => ({ ...a, id: `sample-${i + 1}`, date: shiftKey(todayKey(), -a.daysAgo) }));
 }
 
-function readSaved() {
-  try {
-    const value = JSON.parse(store.get(STORAGE_KEY) || '{}');
-    const legacyMode = ['light', 'dark', 'system'].includes(value.theme) ? value.theme : 'dark';
-    const days = value.reminders?.days;
-    const reminders = {
-      days: Number.isInteger(days) && days >= 1 && days <= 7 ? days : defaultReminders.days,
-      enabled: value.reminders?.enabled !== false,
-      hydration: value.reminders?.hydration !== false,
-    };
-    return {
-      reminders,
-      activities: Array.isArray(value.activities) ? restoreActivities(value.activities) : [],
-      goal: Number.isInteger(value.goal) && value.goal > 0 && value.goal <= 3000 ? value.goal : 150,
-      theme: {
-        scheme: value.theme?.scheme === 'amber' ? 'amber' : 'blue',
-        mode: ['light', 'dark', 'system'].includes(value.theme?.mode) ? value.theme.mode : legacyMode,
-      },
-    };
-  } catch {
-    return {
-      reminders: defaultReminders,
-      activities: [],
-      goal: 150,
-      theme: { scheme: 'blue', mode: 'dark' },
-    };
-  }
-}
-function OverviewHeading({ onAdd, onSession, live, title, end = todayKey() }) {
-  const start = shiftKey(end, -6);
-  const label = (k) =>
-    new Intl.DateTimeFormat('en', { weekday: 'short', month: 'short', day: 'numeric' }).format(
-      new Date(`${k}T12:00:00`),
-    );
-  return (
-    <div className="hero-top">
-      <img className="compact-logo" src={brandMark} alt="Rytmo" width="34" height="34" />
-      <div>
-        <h1>{title}</h1>
-        <small>
-          {label(start)} — {label(end)}
-        </small>
-      </div>
-      <div className="hero-actions">
-        <button className="primary" onClick={onAdd}>
-          <span aria-hidden="true">＋ </span>Log an activity
-        </button>
-        <button className="secondary" onClick={onSession}>
-          <span aria-hidden="true">▶ </span>
-          {live ? 'View session' : 'Start a session'}
-        </button>
-      </div>
-    </div>
-  );
-}
-function StreakHero({ activities, goal, minutes, end = todayKey(), onAddDay, onGoal }) {
-  const [editingGoal, setEditingGoal] = useState(false);
-  const week = weekEntries(activities, end);
-  const Goal = onGoal ? 'button' : 'div';
-  const dayCount = usePhoneLayout() ? 7 : 14;
-  const chain = Array.from({ length: dayCount }, (_, i) => {
-    const date = shiftKey(end, i + 1 - dayCount);
-    return {
-      date,
-      minutes: activities.filter((a) => a.date === date).reduce((n, a) => n + a.duration, 0),
-    };
-  });
-  // A date appears only once in a Set, even if the user logged three sessions that day.
-  // Count the full history so a streak can grow beyond the visible days.
-  const active = new Set(activities.map((a) => a.date));
-  let streak = 0;
-  // If today is still empty, start with yesterday. Stop at the first missing day.
-  let offset = active.has(end) ? 0 : 1;
-  while (active.has(shiftKey(end, -offset))) {
-    streak++;
-    offset++;
-  }
-
-  return (
-    <section className="streak-hero">
-      <div className="chain-panel">
-        <div className="chain-days">
-          <div className="chain-heading">
-            <b>Last {dayCount} days</b>
-          </div>
-          <ComebackChain chain={chain} activities={activities} end={end} onAddDay={onAddDay} />
-        </div>
-        <div className="streak-number">
-          <strong>{streak}</strong>
-          <b>day streak</b>
-        </div>
-        <div className="summary-strip">
-          <Goal
-            className="hero-goal"
-            {...(onGoal
-              ? {
-                  onClick: () => setEditingGoal(!editingGoal),
-                  'aria-label': 'Edit weekly goal',
-                  'aria-expanded': editingGoal,
-                }
-              : {})}
-          >
-            <span className="goal-title">Weekly goal{onGoal ? ' ↗' : ''}</span>
-            <GoalRing minutes={minutes} goal={goal} percent={goalPercent(minutes, goal)} />
-            <small>
-              {minutes} of {goal} minutes
-            </small>
-          </Goal>
-          <div>
-            <strong>{new Set(week.map((a) => a.date)).size} / 7</strong>Active days
-          </div>
-          <div>
-            <strong>{week.length}</strong>Sessions
-          </div>
-        </div>
-        {editingGoal && (
-          <GoalForm
-            key={goal}
-            goal={goal}
-            onCancel={() => setEditingGoal(false)}
-            onSave={(n) => {
-              onGoal(n);
-              setEditingGoal(false);
-            }}
-          />
-        )}
-      </div>
-    </section>
-  );
-}
-// The week rolls forward each day. For example, on Dec 15 we include Dec 9 through Dec 15.
-// The replay passes its own end date so it can reuse the same calculation.
-function weekEntries(entries, end = todayKey()) {
-  const start = shiftKey(end, -6);
-  return entries.filter((a) => a.date >= start && a.date <= end);
-}
-
 // Refresh the dashboard at local midnight or when the user returns to a sleeping tab.
 function useLocalDay() {
   const [day, setDay] = useState(todayKey);
@@ -271,7 +116,10 @@ function useLocalDay() {
 }
 
 // For an empty log, count from the first visit. Remember the last reminder date across reloads.
-function useActivityReminder(day, latestDate, enabled, frequency, notify) {
+function useActivityReminder(day, latestDate, enabled, frequency) {
+  const [reminder, setReminder] = useState('');
+  // Another tab may have logged a session while this message was visible.
+  useEffect(() => setReminder(''), [day, latestDate, frequency]);
   useEffect(() => {
     const firstVisitKey = STORAGE_KEY + '-first-visit';
     const reminderKey = STORAGE_KEY + '-last-reminder';
@@ -289,243 +137,22 @@ function useActivityReminder(day, latestDate, enabled, frequency, notify) {
           : `Your last activity was ${gap} days ago.`
         : 'Your activity log is still empty.';
       store.set(reminderKey, day);
-      notify(message + ' Have a session to add?');
+      setReminder(message + ' Have a session to add?');
     }
     remind();
     document.addEventListener('visibilitychange', remind);
     return () => document.removeEventListener('visibilitychange', remind);
-  }, [day, latestDate, enabled, frequency, notify]);
-}
-// The two dashboard messages use separate inputs. The latest activity sets the first message,
-// while the difference between the weekly goal and logged minutes sets the second.
-function getSmartAlerts({ activityCount, since, minutes, goal }) {
-  let activityMessage;
-  if (!activityCount) activityMessage = 'Log your first activity to get started.';
-  else if (since === 0) activityMessage = 'You logged activity today. Nice work!';
-  else if (since === 1) activityMessage = 'Your last activity was yesterday.';
-  else if (since === 2) activityMessage = 'Your last activity was two days ago.';
-  else activityMessage = `It’s been ${since} days since your last activity. Have a session to log?`;
-
-  const remaining = goal - minutes;
-  const goalMessage =
-    remaining <= 0
-      ? `You’ve reached your weekly goal with ${minutes} minutes of activity!`
-      : `${remaining} more ${remaining === 1 ? 'minute' : 'minutes'} to your goal.`;
-  return [activityMessage, goalMessage];
-}
-const TIMER_STORAGE_KEY = 'fitstreak-timer-v1';
-const MAX_TIMER_MS = 600 * 60_000;
-const emptyTimer = () => ({ status: 'idle', elapsedMs: 0, startedAt: null, category: CATEGORIES[0] });
-// Restore a saved session paused so time spent away from the app does not count as exercise.
-function readTimer() {
-  try {
-    const saved = JSON.parse(store.get(TIMER_STORAGE_KEY) || 'null');
-    if (!saved || !['running', 'paused'].includes(saved.status)) return emptyTimer();
-    return {
-      status: 'paused',
-      elapsedMs: Number.isFinite(saved.elapsedMs) ? Math.max(0, saved.elapsedMs) : 0,
-      startedAt: null,
-      category: CATEGORIES.includes(saved.category) ? saved.category : CATEGORIES[0],
-    };
-  } catch {
-    return emptyTimer();
-  }
-}
-function ActivityTimer({ onLive, away, notify, volume, entries, onReview, hydration, recent }) {
-  const [timer, setTimer] = useState(readTimer);
-  const shortAlert = useRef(null);
-  const [expanded, setExpanded] = useState(false);
-  const live = timer.status !== 'idle';
-  useEffect(() => onLive(live), [live, onLive]);
-  useEffect(() => setExpanded(false), [away]);
-  useHydration(timer, hydration, notify);
-  useEffect(() => {
-    store.set(TIMER_STORAGE_KEY, JSON.stringify(timer));
-  }, [timer]);
-  useEffect(() => {
-    if (timer.status !== 'running') return;
-    const interval = window.setInterval(
-      () =>
-        setTimer((current) => {
-          if (current.status !== 'running') return current;
-          const now = Date.now();
-          // A browser may delay a timer callback. Measure the actual time since the last update.
-          const nextElapsed = Math.min(
-            MAX_TIMER_MS,
-            current.elapsedMs + Math.max(0, now - current.startedAt),
-          );
-          return nextElapsed >= MAX_TIMER_MS
-            ? { ...current, status: 'paused', elapsedMs: MAX_TIMER_MS, startedAt: null }
-            : { ...current, elapsedMs: nextElapsed, startedAt: now };
-        }),
-      1000,
-    );
-    return () => window.clearInterval(interval);
-  }, [timer.status]);
-  const elapsedMs =
-    timer.elapsedMs +
-    (timer.status === 'running' && timer.startedAt ? Math.max(0, Date.now() - timer.startedAt) : 0);
-  const totalSeconds = Math.floor(elapsedMs / 1000);
-  const remainingSeconds = Math.max(0, MIN_ACTIVITY_MINUTES * 60 - totalSeconds);
-  const displayTime = `${String(Math.floor(totalSeconds / 60)).padStart(2, '0')}:${String(totalSeconds % 60).padStart(2, '0')}`;
-  const pause = () =>
-    setTimer((current) => ({
-      ...current,
-      status: 'paused',
-      elapsedMs: current.elapsedMs + Math.max(0, Date.now() - current.startedAt),
-      startedAt: null,
-    }));
-  const start = () => setTimer((current) => ({ ...current, status: 'running', startedAt: Date.now() }));
-  const finish = () => {
-    const runningMs = timer.status === 'running' ? Math.max(0, Date.now() - timer.startedAt) : 0;
-    const measuredMs = Math.min(MAX_TIMER_MS, timer.elapsedMs + runningMs);
-    // Count completed minutes only. At 1:59 the timer pauses for the warning. At 2:00 review opens.
-    const minutes = Math.floor(measuredMs / 60_000);
-    tap();
-    setTimer({ ...timer, status: 'paused', elapsedMs: measuredMs, startedAt: null });
-    if (minutes < MIN_ACTIVITY_MINUTES) {
-      setExpanded(true);
-      shortAlert.current.showModal();
-      return;
-    }
-    const clearTimer = () => {
-      const cleared = emptyTimer();
-      store.set(TIMER_STORAGE_KEY, JSON.stringify(cleared));
-      setTimer(cleared);
-    };
-    onReview(timer.category, minutes, clearTimer);
-  };
-  function reset() {
-    tap();
-    setTimer(emptyTimer());
-  }
-  return (
-    <article
-      id="session-tracker"
-      tabIndex={-1}
-      aria-label="Session tracker"
-      className="panel timer-panel"
-      data-live={live}
-      data-expanded={expanded}
-    >
-      {away && live && (
-        <button
-          className="mini-title"
-          title="Session controls"
-          aria-expanded={expanded}
-          onClick={() => setExpanded(!expanded)}
-        >
-          {timer.category} {expanded ? '▾' : '▴'}
-        </button>
-      )}
-      <h3>Track a session</h3>
-      <ActivityPicker
-        value={timer.category}
-        recent={recent}
-        disabled={timer.status === 'running'}
-        onChange={(category) => setTimer((current) => ({ ...current, category }))}
-      />
-      <output className="timer-readout" aria-label={`Elapsed time ${displayTime}`} aria-live="off">
-        {displayTime}
-      </output>
-      <div className="timer-actions">
-        {timer.status === 'running' ? (
-          <button
-            type="button"
-            className="secondary"
-            onClick={() => {
-              feedback();
-              pause();
-            }}
-          >
-            Pause
-          </button>
-        ) : (
-          <button
-            type="button"
-            className="primary"
-            onClick={() => {
-              feedback();
-              start();
-            }}
-            disabled={timer.elapsedMs >= MAX_TIMER_MS}
-          >
-            {timer.status === 'paused' ? 'Resume' : 'Start timer'}
-          </button>
-        )}
-        {timer.status !== 'idle' && (
-          <>
-            <button type="button" className="secondary" onClick={finish}>
-              Review and log
-            </button>
-            <button type="button" className="quiet" onClick={reset}>
-              Reset
-            </button>
-          </>
-        )}
-      </div>
-      <dialog
-        ref={shortAlert}
-        role="alertdialog"
-        aria-labelledby="minimum-title"
-        aria-describedby="minimum-message"
-      >
-        <h2 id="minimum-title">Timer paused</h2>
-        <p id="minimum-message">
-          You need at least {MIN_ACTIVITY_MINUTES} minutes to log an activity. You have{' '}
-          {Math.floor(remainingSeconds / 60)}:{String(remainingSeconds % 60).padStart(2, '0')} left.
-        </p>
-        <div className="form-actions">
-          <button type="button" className="secondary" onClick={() => shortAlert.current.close()}>
-            Keep paused
-          </button>
-          <button
-            type="button"
-            className="primary"
-            onClick={() => {
-              shortAlert.current.close();
-              feedback();
-              start();
-            }}
-          >
-            Resume
-          </button>
-        </div>
-      </dialog>
-      <p className="timer-hint" role="status">
-        {timer.elapsedMs >= MAX_TIMER_MS
-          ? 'Maximum 600-minute session reached. Review or reset the timer.'
-          : timer.status === 'running'
-            ? remainingSeconds > 0
-              ? `Review after ${MIN_ACTIVITY_MINUTES} minutes.`
-              : 'Ready to review.'
-            : timer.status === 'paused'
-              ? 'Paused'
-              : 'Review before saving.'}
-      </p>
-      {['Walking', 'Running'].includes(timer.category) && (
-        <details className="rhythm-options" key={timer.category}>
-          <summary>
-            {timer.category === 'Walking' ? 'Walking beat' : 'Running beat and metronome'}
-          </summary>
-          <SessionRhythm
-            volume={volume}
-            key={timer.category}
-            category={timer.category}
-            entries={entries}
-            status={timer.status}
-          />
-        </details>
-      )}
-    </article>
-  );
+  }, [day, latestDate, enabled, frequency]);
+  return [enabled ? reminder : '', setReminder];
 }
 // Start here to trace a session. App owns the saved data and a separate, editable draft.
 // Follow saveActivity to see how a valid draft becomes a history entry.
-function App({ demo, initial, changeMode }) {
+function App({ demo, log, changeMode }) {
+  const data = React.useSyncExternalStore(log.subscribe, log.snapshot);
+  const setData = log.update;
   const [live, setLive] = useState(() => readTimer().status !== 'idle');
   const [welcome, setWelcome] = useState(
-    () => !demo && !live && !initial.activities.length && !store.get('rytmo-intro'),
+    () => !demo && !live && !data.activities.length && !store.get('rytmo-intro'),
   );
   const phone = usePhoneLayout();
   const [tour, setTour] = useState(false);
@@ -534,7 +161,9 @@ function App({ demo, initial, changeMode }) {
     tracker.focus({ preventScroll: true });
     tracker.scrollIntoView({
       block: 'center',
-      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+      behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
+        ? 'instant'
+        : 'smooth',
     });
   }
   function explore() {
@@ -556,19 +185,21 @@ function App({ demo, initial, changeMode }) {
     store.set('rytmo-volume', String(value));
   }
   const [intro] = useState(() => !demo && !store.get('rytmo-intro'));
+  const [introFailed, setIntroFailed] = useState(false);
+  const storageFailed = log.failed() || introFailed;
   useEffect(() => {
-    store.set('rytmo-intro', 'seen');
+    setIntroFailed(!store.set('rytmo-intro', 'seen'));
   }, []);
-  const [data, setData] = useState(initial),
-    [page, setPage] = useState('Overview'),
+  const [page, setPage] = useState('Overview'),
     [draft, setDraft] = useState(emptyDraft),
     [editing, setEditing] = useState(null),
     [errors, setErrors] = useState({}),
-    [query, setQuery] = useState(''),
-    [category, setCategory] = useState('All'),
-    [from, setFrom] = useState(''),
-    [to, setTo] = useState(''),
     [notice, setNotice] = useState('');
+  useEffect(() => {
+    if (!notice) return;
+    const id = setTimeout(() => setNotice(''), 2500);
+    return () => clearTimeout(id);
+  }, [notice]);
   const [banner, setBanner] = useState('');
   const [customize, setCustomize] = useState(false);
   const [sheet, setSheet] = useState(false);
@@ -599,14 +230,6 @@ function App({ demo, initial, changeMode }) {
     if (reviewEntry && !dialog.open) dialog.showModal();
     else if (!reviewEntry && dialog.open) dialog.close();
   }, [reviewEntry]);
-  const initialData = useRef(data);
-  const [storageFailed, setStorageFailed] = useState(false);
-  useEffect(() => {
-    // Leave the original history untouched until the user changes it.
-    // localStorage stores text, so we turn the data into JSON. readSaved converts it back.
-    if (data !== initialData.current) setStorageFailed(!store.set(STORAGE_KEY, JSON.stringify(data)));
-    else setStorageFailed(store.get('rytmo-intro') !== 'seen');
-  }, [data]);
   useEffect(() => {
     const root = document.documentElement;
     const media = window.matchMedia('(prefers-color-scheme: dark)');
@@ -633,18 +256,18 @@ function App({ demo, initial, changeMode }) {
     () => insights(data.activities, day, minutes, data.goal),
     [data.activities, day, minutes, data.goal],
   );
-  const suggestedMinutes = Math.min(30, Math.max(MIN_ACTIVITY_MINUTES, data.goal - minutes));
+  const suggestedMinutes = suggestedDuration(minutes, data.goal);
   const byCategory = Object.entries(
     week.reduce((acc, a) => ({ ...acc, [a.category]: (acc[a.category] || 0) + a.duration }), {}),
   ).sort((a, b) => b[1] - a[1]);
-  const days = Array.from({ length: 7 }, (_, i) => shiftKey(todayKey(), i - 6));
+  const days = Array.from({ length: 7 }, (_, i) => shiftKey(day, i - 6));
   const dayMinutes = days.map((date) =>
     week.reduce((sum, entry) => sum + (entry.date === date ? entry.duration : 0), 0),
   );
   const chartMax = Math.max(1, ...dayMinutes);
   const latest = [...data.activities].sort((a, b) => b.date.localeCompare(a.date))[0];
   const since = latest ? calendarGap(latest.date, day) : null;
-  useActivityReminder(
+  const [reminder, setReminder] = useActivityReminder(
     day,
     latest?.date,
     !demo &&
@@ -655,24 +278,24 @@ function App({ demo, initial, changeMode }) {
       !replayOpen &&
       !reviewEntry,
     data.reminders.days,
-    setBanner,
   );
-  // Apply search and date filters only to the log view. They should never change the weekly goal.
-  const filtered = [...data.activities]
-    .filter(
-      (a) =>
-        (category === 'All' || a.category === category) &&
-        (!from || a.date >= from) &&
-        (!to || a.date <= to) &&
-        (!query || `${a.category} ${a.note}`.toLowerCase().includes(query.toLowerCase())),
-    )
-    .sort((a, b) => b.date.localeCompare(a.date));
-  function clearFilters() {
-    setQuery('');
-    setCategory('All');
-    setFrom('');
-    setTo('');
-  }
+  const [filters, setFilters] = useState(emptyFilters);
+  const [hiddenSave, setHiddenSave] = useState(null);
+  const [reveal, setReveal] = useState(null);
+  const hiddenEntry = data.activities.find((a) => a.id === hiddenSave);
+  const showHiddenSave = page === 'History' && hiddenEntry && !matchesFilters(hiddenEntry, filters);
+
+  useEffect(() => {
+    if (!showHiddenSave) setHiddenSave(null);
+  }, [showHiddenSave]);
+  useEffect(() => {
+    if (!reveal) return;
+    const row = document.getElementById('activity-' + reveal);
+    row?.focus({ preventScroll: true });
+    row?.scrollIntoView({ block: 'center' });
+    setReveal(null);
+  }, [reveal]);
+
   function addSampleData() {
     setBanner('');
     setConfirmClear(false);
@@ -683,13 +306,11 @@ function App({ demo, initial, changeMode }) {
       activities: [...s.activities.filter((a) => !a.id.startsWith('sample-')), ...samples],
     }));
     setNotice('Samples added. Try the walking beat.');
-    setTimeout(() => setNotice(''), 2500);
   }
   function clearSampleData() {
     const sampleCount = data.activities.filter((a) => a.id.startsWith('sample-')).length;
     if (!sampleCount) {
       setNotice('There are no sample activities to clear');
-      setTimeout(() => setNotice(''), 2500);
       return;
     }
     if (!confirmClear) {
@@ -700,29 +321,12 @@ function App({ demo, initial, changeMode }) {
     setUndo(null);
     setData((s) => ({ ...s, activities: s.activities.filter((a) => !a.id.startsWith('sample-')) }));
     setNotice('Sample activities cleared');
-    setTimeout(() => setNotice(''), 2500);
   }
   // Manual logging and timer review share this validation so both follow the same rules.
-  function saveActivity(event) {
+  const saving = useRef(false);
+  async function saveActivity(event) {
     event.preventDefault();
-    const e = {};
-    // JavaScript can turn February 31 into a March date. Check that the date comes back unchanged.
-    const date = new Date(`${draft.date}T12:00:00`);
-    if (!draft.date || todayKey(date) !== draft.date || draft.date > todayKey())
-      e.date = 'Enter a valid date that is today or earlier.';
-    if (
-      !/^\d+$/.test(String(draft.duration)) ||
-      +draft.duration < MIN_ACTIVITY_MINUTES ||
-      +draft.duration > 600
-    )
-      e.duration = 'Enter whole minutes from ' + MIN_ACTIVITY_MINUTES + ' to 600.';
-    if (!Number.isInteger(+draft.energy) || +draft.energy < 1 || +draft.energy > 5)
-      e.energy = 'Choose a rating from 1 to 5.';
-    if (!CATEGORIES.includes(draft.category)) e.category = 'Choose an activity.';
-    if (String(draft.note).trim().length > 200) e.note = 'Keep notes under 200 characters.';
-    if (distanceError(draft)) e.distance = distanceError(draft);
-    if (hasWeight(draft) && !validWeight(draft.weight, draft.category))
-      e.weight = 'Check the weight in kilograms.';
+    const e = validateActivity(draft);
     setErrors(e);
     if (Object.keys(e).length) {
       tap([12, 45, 12]);
@@ -735,7 +339,7 @@ function App({ demo, initial, changeMode }) {
     }
     const record = {
       ...draft,
-      id: editing || newId(),
+      id: editing?.id || newId(),
       duration: +draft.duration,
       energy: +draft.energy,
       note: draft.note.trim(),
@@ -744,26 +348,39 @@ function App({ demo, initial, changeMode }) {
     else delete record.distance;
     if (hasWeight(draft)) record.weight = Number(draft.weight);
     else delete record.weight;
-    // An edit keeps the original ID and position. New entries go first so same-day logs stay newest first.
-    const activities = editing
-      ? data.activities.map((a) => (a.id === editing ? record : a))
-      : [record, ...data.activities];
+    if (saving.current) return;
+    saving.current = true;
+    let saved;
+    try {
+      saved = await setData((current) => saveRecord(current, record, editing));
+    } finally {
+      saving.current = false;
+    }
+    if (!saved) {
+      setErrors({
+        conflict:
+          'Another tab changed or deleted this activity. Close this form and check the latest log before editing.',
+      });
+      return;
+    }
+    const activities = log.snapshot().activities;
     const total = weekEntries(activities, day).reduce((sum, a) => sum + a.duration, 0);
-    // Compare the old and new totals before updating React so an existing badge does not celebrate again.
+    // Compare the totals before and after this save so an existing badge does not celebrate again.
     const unlocked = newAwards(data.activities, activities, data.goal, minutes, total);
     feedback(unlocked.length > 0);
     setAwards(unlocked.length ? unlocked : null);
     reviewEntry?.clearTimer?.();
-    setData((s) => ({ ...s, activities }));
     setDraft(emptyDraft());
     setEditing(null);
     setReviewEntry(null);
     timedClear.current?.();
     closeEditor();
     setBanner('');
-    if (unlocked.length) setNotice('');
+    setReminder('');
+    const hidden = page === 'History' && !matchesFilters(record, filters);
+    setHiddenSave(hidden ? record.id : null);
+    if (hidden || unlocked.length) setNotice('');
     else setNotice(editing ? 'Activity updated' : 'Activity saved');
-    setTimeout(() => setNotice(''), 2500);
   }
   function addActivityForDay(date) {
     setDraft({ ...emptyDraft(), date });
@@ -773,7 +390,7 @@ function App({ demo, initial, changeMode }) {
   }
   function editActivity(a) {
     setDraft({ ...a, duration: String(a.duration) });
-    setEditing(a.id);
+    setEditing(a);
     setErrors({});
     setSheet(true);
   }
@@ -799,7 +416,6 @@ function App({ demo, initial, changeMode }) {
     tap(18);
     setData((s) => ({ ...s, goal }));
     setNotice('Weekly goal saved');
-    setTimeout(() => setNotice(''), 2500);
   }
   function beginTimedActivity(activityType, duration) {
     const next = emptyDraft();
@@ -879,8 +495,10 @@ function App({ demo, initial, changeMode }) {
         )}
       </aside>
       <main>
-        {welcome && <Welcome onClose={() => setWelcome(false)} onDemo={explore} onTour={showTour} />}
-        {tour && <Tour phone={phone} onClose={() => setTour(false)} />}
+        {welcome && (
+          <Welcome onClose={() => setWelcome(false)} onDemo={explore} onTour={showTour} />
+        )}
+        {tour && <Tour demo={demo} phone={phone} onClose={() => setTour(false)} />}
         {demo && (
           <div className="demo-bar">
             <span>
@@ -893,7 +511,8 @@ function App({ demo, initial, changeMode }) {
         )}
         {storageFailed && (
           <p className="panel" role="alert">
-            Browser storage is blocked or full. Changes may be lost when you refresh or close this tab.
+            Browser storage is blocked or full. Changes may be lost when you refresh or close this
+            tab.
           </p>
         )}
         {page !== 'Overview' && (
@@ -901,7 +520,19 @@ function App({ demo, initial, changeMode }) {
             <h1>{page === 'History' ? 'Activity log' : page}</h1>
           </header>
         )}
+        {reminder && !banner && <Notice message={reminder} onClose={() => setReminder('')} />}
         {banner && <Notice message={banner} onClose={() => setBanner('')} />}
+        {showHiddenSave && (
+          <Notice
+            message={`${hiddenEntry.category} ${storageFailed ? 'updated in this tab' : 'saved'}. Your filters hide this activity.`}
+            label="Show activity"
+            action={() => {
+              setFilters(emptyFilters);
+              setReveal(hiddenSave);
+            }}
+            onClose={() => setHiddenSave(null)}
+          />
+        )}
         {undo && (
           <div className="undo">
             <Notice
@@ -915,7 +546,9 @@ function App({ demo, initial, changeMode }) {
         {awards && <Celebration awards={awards} onFinish={setAwards} />}
         {notice && (
           <div className="toast" role="status">
-            {storageFailed && /saved|updated/.test(notice) ? 'Changes applied in this tab only' : notice}
+            {storageFailed && /saved|updated/.test(notice)
+              ? 'Changes applied in this tab only'
+              : notice}
           </div>
         )}
         <dialog
@@ -964,8 +597,8 @@ function App({ demo, initial, changeMode }) {
                 </div>
               </dl>
               <p className="review-note">
-                Energy is set to Okay by default. Choose <b>Edit details</b> if you want to change it or
-                add a note, distance or lifting weight where applicable.
+                Energy is set to Okay by default. Choose <b>Edit details</b> if you want to change
+                it or add a note, distance or lifting weight where applicable.
               </p>
               {Object.keys(errors).length > 0 && (
                 <p className="error" role="alert">
@@ -1120,250 +753,29 @@ function App({ demo, initial, changeMode }) {
           }}
         />
         {sheet && (
-          <Sheet title={editing ? 'Edit activity' : 'Log activity'} onClose={closeEditor}>
-            <form onSubmit={saveActivity} noValidate>
-              <div className="form-grid">
-                <ActivityPicker
-                  drawer
-                  value={draft.category}
-                  recent={recent}
-                  error={errors.category}
-                  onChange={(category) => {
-                    if (category !== draft.category)
-                      setDraft({ ...draft, category, distance: '', weight: '' });
-                  }}
-                />
-                <label>
-                  Date
-                  <input
-                    type="date"
-                    value={draft.date}
-                    max={todayKey()}
-                    onChange={(e) => setDraft({ ...draft, date: e.target.value })}
-                  />
-                  {errors.date && <small className="error">{errors.date}</small>}
-                </label>
-
-                <Duration
-                  value={draft.duration}
-                  onChange={(duration) => setDraft({ ...draft, duration })}
-                  error={errors.duration}
-                  long={longSession(draft) && Number(draft.duration) <= 600}
-                />
-                <EnergyPicker
-                  value={draft.energy}
-                  onChange={(energy) => setDraft({ ...draft, energy })}
-                  error={errors.energy}
-                />
-                <details
-                  className="wide optional-fields"
-                  open={Boolean(editing || errors.distance || errors.weight || errors.note)}
-                >
-                  <summary>
-                    {distanceActivities.includes(draft.category)
-                      ? 'Distance and note'
-                      : liftingActivities.includes(draft.category)
-                        ? 'Weight and note'
-                        : 'Add a note'}{' '}
-                    (optional)
-                  </summary>
-                  {distanceActivities.includes(draft.category) && (
-                    <label className="wide">
-                      Distance in km (optional)
-                      <input
-                        inputMode="decimal"
-                        placeholder="e.g. 3.5"
-                        value={draft.distance ?? ''}
-                        onChange={(event) => setDraft({ ...draft, distance: event.target.value })}
-                      />
-                      <small>
-                        {distanceHint(draft.category)} Maximum average speed:{' '}
-                        {speedLimits[draft.category]} km/h.
-                      </small>
-                      {hasDistance(draft) &&
-                        draft.duration &&
-                        (distanceError(draft) ? (
-                          <small className="error" role="alert">
-                            {distanceError(draft)}
-                          </small>
-                        ) : (
-                          <small className="pace-preview">
-                            Average {usesPace(draft.category) ? 'pace' : 'speed'} · {pace(draft)}
-                          </small>
-                        ))}
-                    </label>
-                  )}
-                  {liftingActivities.includes(draft.category) && (
-                    <label className="wide">
-                      External weight in kg (optional)
-                      <input
-                        inputMode="decimal"
-                        placeholder="e.g. 12.5"
-                        value={draft.weight ?? ''}
-                        onChange={(event) => setDraft({ ...draft, weight: event.target.value })}
-                      />
-                      <small>
-                        Enter the external weight for one repetition or hold. Leave blank for bodyweight
-                        exercises. Maximum: {weightLimits[draft.category]} kg.
-                      </small>
-                      {hasWeight(draft) && !validWeight(draft.weight, draft.category) && (
-                        <small className="error" role="alert">
-                          Enter more than 0 and up to {weightLimits[draft.category]} kg for this
-                          activity.
-                        </small>
-                      )}
-                    </label>
-                  )}
-                  <label className="wide">
-                    Note <small>(optional, up to 200 characters)</small>
-                    <textarea
-                      maxLength="200"
-                      rows="3"
-                      placeholder="How did it feel?"
-                      value={draft.note}
-                      onChange={(e) => setDraft({ ...draft, note: e.target.value })}
-                    />
-                    {errors.note && <small className="error">{errors.note}</small>}
-                  </label>
-                </details>
-              </div>
-              {longCheck === draft && (
-                <p className="error" role="alert">
-                  This is a long session. Check the duration before confirming.
-                </p>
-              )}
-              <div className="form-actions">
-                <button type="button" className="secondary" onClick={closeEditor}>
-                  Cancel
-                </button>
-                <button className="primary">
-                  {longCheck === draft
-                    ? 'Confirm long session'
-                    : editing
-                      ? 'Save changes'
-                      : 'Save activity'}
-                </button>
-              </div>
-            </form>
-          </Sheet>
+          <ActivityEditor
+            draft={draft}
+            setDraft={setDraft}
+            editing={Boolean(editing)}
+            recent={recent}
+            errors={errors}
+            confirming={longCheck === draft}
+            onSave={saveActivity}
+            onClose={closeEditor}
+          />
         )}
         {page === 'History' && (
-          <section className="panel">
-            <button className="primary history-add" onClick={() => addActivityForDay(day)}>
-              ＋ Add activity
-            </button>
-            <div className="panel-head">
-              <span className="muted">{filtered.length} entries</span>
-            </div>
-            <div className="filters">
-              <input
-                aria-label="Search activity or note"
-                placeholder="Search activity or note"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-              />
-              <select
-                aria-label="Filter by activity"
-                value={category}
-                onChange={(e) => setCategory(e.target.value)}
-              >
-                <option>All</option>
-                {CATEGORIES.map((x) => (
-                  <option key={x}>{x}</option>
-                ))}
-              </select>
-              <label>
-                From
-                <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
-              </label>
-              <label>
-                To
-                <input type="date" value={to} onChange={(e) => setTo(e.target.value)} />
-              </label>
-              <button className="secondary" onClick={clearFilters}>
-                Clear filters
-              </button>
-            </div>
-            {from && to && from > to && (
-              <p className="error">The start date must be before the end date.</p>
-            )}
-            <p className="muted">
-              Filtered total: {filtered.reduce((sum, a) => sum + a.duration, 0)} minutes
-            </p>
-            <div className="chips filter-shortcuts" aria-label="Quick filters">
-              {[...new Set(['All', ...recent, ...(category === 'All' ? [] : [category])])].map(
-                (name) => (
-                  <button key={name} aria-pressed={category === name} onClick={() => setCategory(name)}>
-                    {name}
-                  </button>
-                ),
-              )}
-            </div>
-            <div className="history-list">
-              {filtered.map((a, i) => (
-                <React.Fragment key={a.id}>
-                  {a.date !== filtered[i - 1]?.date && (
-                    <h3 className="date-heading">
-                      {a.date === day
-                        ? 'Today'
-                        : a.date === shiftKey(day, -1)
-                          ? 'Yesterday'
-                          : new Date(a.date + 'T12:00:00').toLocaleDateString('en', {
-                              dateStyle: 'medium',
-                            })}
-                    </h3>
-                  )}
-                  <article className="history-item">
-                    <div className="activity-icon">
-                      <ActivityIcon name={a.category} />
-                    </div>
-                    <div className="activity-info">
-                      <b>{a.category}</b>
-                      {hasWeight(a) && (
-                        <span>
-                          External weight · {a.weight} kg
-                          {!validWeight(a.weight, a.category) && ' (check weight)'}
-                        </span>
-                      )}
-                      {hasDistance(a) && (
-                        <span>
-                          {a.distance} km · {distanceError(a) ? 'Check distance or duration' : pace(a)}
-                          {records.get(a.category)?.id === a.id && (
-                            <strong className="pace-pr">
-                              {usesPace(a.category) ? 'Best pace' : 'Best speed'}
-                            </strong>
-                          )}
-                        </span>
-                      )}
-                      <span>
-                        {a.date} · {a.duration} min · <EnergyDots value={a.energy} />
-                        {a.note && ` · ${a.note}`}
-                      </span>
-                    </div>
-                    <button className="secondary" onClick={() => editActivity(a)}>
-                      Edit
-                    </button>
-                    <button className="quiet danger" onClick={() => deleteActivity(a.id)}>
-                      Delete
-                    </button>
-                  </article>
-                </React.Fragment>
-              ))}
-              {!filtered.length && data.activities.length > 0 && (
-                <p className="muted">No matching activities. Change or clear the filters.</p>
-              )}
-              {!data.activities.length && (
-                <div className="empty">
-                  <span>✳</span>
-                  <h3>No activities yet</h3>
-                  <p>When you log movement, it will show up here.</p>
-                  <button className="primary" onClick={() => addActivityForDay(day)}>
-                    Log your first activity
-                  </button>
-                </div>
-              )}
-            </div>
-          </section>
+          <ActivityHistory
+            activities={data.activities}
+            day={day}
+            filters={filters}
+            setFilters={setFilters}
+            records={records}
+            recent={recent}
+            onAdd={() => addActivityForDay(day)}
+            onEdit={editActivity}
+            onDelete={deleteActivity}
+          />
         )}
         {page === 'Achievements' && (
           <Achievements
@@ -1390,7 +802,7 @@ function App({ demo, initial, changeMode }) {
             <section className="panel">
               <h2>Weekly goal</h2>
               <p className="muted">Today and the previous six days.</p>
-              <GoalForm goal={data.goal} onSave={saveGoal} />
+              <GoalForm key={data.goal} goal={data.goal} onSave={saveGoal} />
             </section>
             <Reminders
               settings={data.reminders}
@@ -1398,17 +810,23 @@ function App({ demo, initial, changeMode }) {
             />
             <section className="panel">
               <h2>Appearance</h2>
-              <p className="muted">Pick a color scheme, then choose how it appears on this device.</p>
+              <p className="muted">
+                Pick a color scheme, then choose how it appears on this device.
+              </p>
               <div className="palette-picker">
                 <button
-                  className={data.theme.scheme === 'blue' ? 'palette-choice chosen' : 'palette-choice'}
+                  className={
+                    data.theme.scheme === 'blue' ? 'palette-choice chosen' : 'palette-choice'
+                  }
                   onClick={() => setData((s) => ({ ...s, theme: { ...s.theme, scheme: 'blue' } }))}
                 >
                   <span className="palette-swatch blue-swatch" />
                   <b>Graphite and electric blue</b>
                 </button>
                 <button
-                  className={data.theme.scheme === 'amber' ? 'palette-choice chosen' : 'palette-choice'}
+                  className={
+                    data.theme.scheme === 'amber' ? 'palette-choice chosen' : 'palette-choice'
+                  }
                   onClick={() => setData((s) => ({ ...s, theme: { ...s.theme, scheme: 'amber' } }))}
                 >
                   <span className="palette-swatch amber-swatch" />
@@ -1438,7 +856,8 @@ function App({ demo, initial, changeMode }) {
                 <div>
                   <b>Add samples to this log</b>
                   <p className="muted">
-                    These nine fictional sessions count toward this log’s goals and badges until cleared.
+                    These nine fictional sessions count toward this log’s goals and badges until
+                    cleared.
                   </p>
                 </div>
                 <div className="form-actions">
@@ -1462,8 +881,8 @@ function App({ demo, initial, changeMode }) {
               <div className="privacy">
                 <b>Your data stays here</b>
                 <p>
-                  Rytmo saves activity entries in this browser only. Use fictional sample data and never
-                  enter private health details.
+                  Rytmo saves activity entries in this browser only. Use fictional sample data and
+                  never enter private health details.
                 </p>
               </div>
             </section>
@@ -1476,20 +895,19 @@ function App({ demo, initial, changeMode }) {
 // Remount on each switch so forms, timers and Undo cannot cross between logs.
 // Keep the original data in memory even if browser storage is unavailable.
 function Rytmo() {
-  const [original, setOriginal] = useState(readSaved);
+  const [original] = useState(savedLog);
   const [demo, setDemo] = useState(null);
   function changeMode(current) {
     store.useDemo(Boolean(current));
     if (current) {
-      setOriginal(current);
-      setDemo({ ...readSaved(), theme: current.theme, activities: sampleActivities() });
+      setDemo(demoLog(current.theme, sampleActivities()));
     } else setDemo(null);
   }
   return (
     <App
       key={demo ? 'demo' : 'saved'}
       demo={Boolean(demo)}
-      initial={demo || original}
+      log={demo || original}
       changeMode={changeMode}
     />
   );

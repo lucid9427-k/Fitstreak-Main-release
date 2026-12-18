@@ -44,6 +44,7 @@ export function Navigation({ page, onNavigate }) {
       {destinations.map((item) => (
         <button
           key={item.page}
+          data-page={item.page}
           aria-current={page === item.page ? 'page' : undefined}
           onClick={() => onNavigate(item.page)}
         >

@@ -15,6 +15,14 @@
   border-radius: 50%;
   color: var(--accent-dark);
 }
+/* Keep a 44px touch target around each visible control. */
+.week-arrow svg {
+  width: 30px;
+  height: 30px;
+  padding: 5px;
+  border-radius: 50%;
+  background: var(--accent-soft);
+}
 .week-arrow.previous {
   left: 4px;
 }

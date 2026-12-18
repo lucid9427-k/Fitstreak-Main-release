@@ -1,7 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
 
-export const defaultReminders = { days: 2, enabled: true, hydration: true };
-
 // Wait for both a long enough break and a full reminder interval since the previous nudge.
 export function reminderDue(inactiveDays, daysSinceAlert, frequency) {
   return inactiveDays >= frequency && daysSinceAlert >= frequency;
@@ -20,6 +18,11 @@ export function useHydration(timer, enabled, notify) {
 
 export function Reminders({ settings, onSave }) {
   const [draft, setDraft] = useState(settings);
+  // Sync the form when another tab changes reminder preferences.
+  const { days, enabled, hydration } = settings;
+  useEffect(() => {
+    setDraft({ days, enabled, hydration });
+  }, [days, enabled, hydration]);
   const [message, setMessage] = useState('');
   function update(change) {
     setMessage('');

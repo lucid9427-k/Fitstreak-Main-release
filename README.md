@@ -6,7 +6,7 @@ Rytmo is my browser-based activity tracker for the **FitStreak** challenge in th
 
 ## Try the demo
 
-On a first visit, **Get started** opens Overview. **Take a quick tour** highlights the activity chain, goal, timer and weekly alerts. Repeat it from **Settings → Take the tour**.
+On a first visit, **Get started** opens Overview. **Take a quick tour** shows how to log a session, find and edit saved entries, set a goal, explore charts and read both weekly alerts. Repeat it from **Settings → Take the tour**.
 
 Choose **Explore demo** on the welcome screen, Overview or Settings. Try nine fictional sessions, including six walks and a comeback. Overview shows 130 of 150 minutes, 4 active days and 87% progress. Add a 20-minute activity to reach the goal. Demo edits, timers, preferences and layout changes stay in memory. **Exit demo** or refresh to return to your saved log. Finish or reset any active session before entering the demo.
 
@@ -31,9 +31,9 @@ Both views show the same demo week with 130 active minutes across four days.
 ## Core features
 
 - **Log a session.** Select a day in the chain or choose **Log an activity**. Expand the optional section for a note and, where applicable, distance or weight. Choose a recent activity or open **More**. Type a duration or adjust the 30-minute default in five-minute steps. Choose the date, activity, duration in whole minutes (2–600), energy after activity (1–5) and an optional note of up to 200 characters.
-- **Saved history.** Open Activity log to see the newest dates first. Entries, settings and dashboard order stay in localStorage in this browser on this site. Clearing site data removes them.
+- **Saved history.** Open Activity log to see the newest dates first. Entries, settings and dashboard order stay in localStorage in this browser on this site. Clearing site data removes them. Open tabs on the same site share the saved log. If another tab changes or deletes the entry you are editing, Rytmo asks you to check the latest version.
 - **Edit and delete.** Changes recalculate totals, charts, records and badges. Use **Undo** within nine seconds to restore the last deleted entry.
-- **Search and filter.** Combine category, inclusive start and end dates, and a search in activity names or notes. The filtered total reflects matching sessions.
+- **Search and filter.** Combine category, inclusive start and end dates, and a search in activity names or notes. The filtered total reflects matching sessions. If a saved entry falls outside the filters, **Show activity** clears them and takes you to that entry.
 - **Weekly goal.** Select the goal ring on Overview or use Settings to change your active-minute target. The dashboard counts today and the previous six local calendar days. It shows total minutes, unique active days, progress, daily minutes and a breakdown by activity.
 - **Smart alerts.** One message responds to the time since the latest activity. Another calculates the remaining minutes and suggests a next step. The suggested session opens an editable form.
 
@@ -87,9 +87,22 @@ The [2024 Compendium](https://pacompendium.com/) provides examples for [walking]
 
 ## Run and test
 
-Use npm with Node.js 22.12+ or 20.x (at least 20.19). From the repository root, run `npm ci`, then `npm run dev` and open the local address printed by Vite. Run `npm test` for the history, goal, speed, milestone and celebration tests and `npm run build` to produce the static site in `dist/`.
+Use npm with Node.js 22.12+ or 20.x (at least 20.19). From the repository root, run `npm ci`, then `npm run dev` and open the local address printed by Vite. Run `npm test` for the activity, filter, history, storage, weekly goal, alert, pace, rhythm and achievement tests and `npm run build` to produce the static site in `dist/`.
 
 GitHub Actions tests and builds the main branch, then deploys to GitHub Pages under `/Fitstreak-Main-release/`. No application server, login, API keys, tracking services or remote fonts are required.
+
+### Browser checks
+
+After `npm ci`, run `npm run test:browser`. This builds the site and starts a temporary local preview. Playwright Core uses an installed Microsoft Edge on Windows or Google Chrome on macOS and Linux. To select Chrome in PowerShell, run `$env:RYTMO_BROWSER = "chrome"` first.
+
+The checks use fresh profiles and fictional sessions at 1366 × 768 and 360 × 800. They cover the tour, charts, timer warning, form validation, refresh, filters, editing, deletion and simultaneous saves across tabs. They leave your own browser history and saved log alone.
+
+### Where to find the code
+
+- `src/main.jsx` connects the pages and handles saving and undoing changes.
+- `src/ActivityEditor.jsx`, `src/ActivityHistory.jsx` and `src/ActivityTimer.jsx` handle logging, searching and timing sessions.
+- `src/StreakHero.jsx` shows the activity chain and editable goal. `src/week.js` calculates the rolling window and alerts.
+- `src/log.js` coordinates tabs. `src/activity.js` checks inputs and applies filters.
 
 ## Tools and credits
 

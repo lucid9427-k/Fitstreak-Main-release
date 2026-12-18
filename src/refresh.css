@@ -704,3 +704,19 @@ nav button[aria-current='page'] {
     grid-template-columns: 40px minmax(0, 1fr) 40px;
   }
 }
+
+/* Only the live goal can be edited. Replay keeps a plain label. */
+button.hero-goal .goal-title {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  color: var(--accent-dark);
+  font-size: clamp(12px, 1.1vw, 16px);
+}
+button.hero-goal .goal-title svg {
+  flex: none;
+}
+button.hero-goal:is(:hover, :focus-visible) .goal-title {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

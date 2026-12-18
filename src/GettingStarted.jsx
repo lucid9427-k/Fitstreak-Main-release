@@ -32,7 +32,8 @@ export function Welcome({ onClose, onDemo, onTour }) {
         </li>
       </ol>
       <p className="welcome-tip">
-        Try nine fictional sessions in the demo. Your saved log stays separate.
+        Use fictional data only. Try nine sample sessions in the demo without changing your saved
+        log.
       </p>
       <div className="welcome-actions">
         <button className="primary" autoFocus onClick={onClose}>
@@ -49,34 +50,48 @@ export function Welcome({ onClose, onDemo, onTour }) {
   );
 }
 
-const stops = [
-  [
-    '.chain-days',
-    'Your last 14 days',
-    'Filled circles mark active days. Select any day to see its sessions or add one.',
-  ],
-  [
-    '.hero-goal',
-    'Set a weekly goal',
-    'Select the goal to change it. Progress counts today and the previous six days.',
-  ],
-  [
-    '.timer-panel',
-    'Time a session',
-    'Choose an activity and start the timer. After two minutes, review the session before saving.',
-  ],
-  [
-    '[data-tile="alerts"]',
-    'Your week so far',
-    'Check how many minutes remain and see suggestions based on your recent activities.',
-  ],
-];
+// Point to the real controls so the tour follows the chosen dashboard order.
+function tourStops(phone, demo) {
+  return [
+    [
+      '.hero-actions',
+      'Log or time a session',
+      'Log a finished activity with its date, minutes and energy level. Or start a timer and review after two minutes.',
+    ],
+    [
+      'nav [data-page="History"]',
+      phone ? 'Find sessions in Log' : 'Find sessions in Activity log',
+      (demo
+        ? 'Demo changes disappear on exit or refresh.'
+        : 'This browser keeps your saved sessions after a refresh.') +
+        ' Search notes, filter by date or activity, and edit or delete entries here.',
+    ],
+    [
+      '.dashboard .hero-goal',
+      'Set your weekly goal',
+      'Select the ring to change your target in minutes. It counts today and the previous six days.',
+    ],
+    [
+      phone ? '.dashboard .week-arrow.next' : '.dashboard .analytics h2',
+      'Explore your week',
+      phone
+        ? 'The arrows switch between your seven-day chain and charts. Select a day or activity to see its sessions.'
+        : 'Filled circles mark active days in your 14-day chain. Select a chart bar to see the sessions behind it.',
+    ],
+    [
+      '.dashboard [data-tile="alerts"] h3',
+      'See what changed',
+      'These two messages track your last activity and the minutes left to your goal. Log a session to see them update.',
+    ],
+  ];
+}
 
-export function Tour({ onClose, phone }) {
+export function Tour({ onClose, phone, demo }) {
   const dialog = useRef(null),
     focus = useRef(null),
     tip = useRef(null);
   const [step, setStep] = useState(0);
+  const stops = tourStops(phone, demo);
   const [selector, title, description] = stops[step];
   useLayoutEffect(() => {
     const el = dialog.current;
@@ -89,16 +104,18 @@ export function Tour({ onClose, phone }) {
   useLayoutEffect(() => {
     // Locate the actual card, even if the user has rearranged the dashboard.
     function position() {
-      const target = document.querySelector('.dashboard ' + selector);
+      const target = document.querySelector(selector);
+      if (!target) return;
       const panel = tip.current;
       const pad = 12;
       const top = document.querySelector('.demo-bar')?.offsetHeight || 0;
       const area = window.innerHeight - panel.offsetHeight - 3 * pad - top;
       const initial = target.getBoundingClientRect();
-      window.scrollBy({
-        top: initial.top - top - pad - Math.max(0, (area - initial.height) / 2),
-        behavior: 'instant',
-      });
+      if (!target.closest('nav'))
+        window.scrollBy({
+          top: initial.top - top - pad - Math.max(0, (area - initial.height) / 2),
+          behavior: 'instant',
+        });
       const box = target.getBoundingClientRect();
       Object.assign(focus.current.style, {
         left: box.left - 4 + 'px',
@@ -126,7 +143,7 @@ export function Tour({ onClose, phone }) {
           <small>
             Step {step + 1} of {stops.length}
           </small>
-          <h2>{phone && step === 0 ? 'Your last 7 days' : title}</h2>
+          <h2>{title}</h2>
           <p>{description}</p>
         </div>
         <div className="tour-actions">
