@@ -106,8 +106,9 @@ The checks use fresh profiles and fictional sessions at 1366 × 768 and 360 × 8
 
 ## Tools and credits
 
-- ChatGPT and OpenAI Codex for planning, implementation, debugging, review and testing. Lovable was used for early prototyping. The dashboard, navigation, activity form, trophy cabinet and settings incorporate ideas from supplied AI Studio code and design references.
-- Gemini for design feedback supplied during review.
+- ChatGPT and OpenAI Codex for planning, implementation, debugging, review and testing. Lovable was used for early prototyping and building the basic skeleton for the app. The dashboard, navigation, activity form, trophy cabinet and settings incorporate ideas from supplied AI Studio code and design references.
+- Gemini(Antigravity) for design feedback supplied during review.
+- Claude for planning, design, tests and ideas.
 - Locally bundled Fontsource Variable packages (`@fontsource-variable/space-grotesk` and `@fontsource-variable/instrument-sans`) for [Space Grotesk](public/space-grotesk-LICENSE.txt) and [Instrument Sans](public/instrument-sans-LICENSE.txt).
 - React, React DOM and Scheduler for the interface. See the [runtime license notices](public/THIRD-PARTY-NOTICES.txt).
 - Node.js, npm, Vite and @vitejs/plugin-react for development and builds. Prettier for formatting. The lockfile lists transitive dependencies.
