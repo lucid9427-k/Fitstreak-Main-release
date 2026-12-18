@@ -18,16 +18,15 @@ Use made-up data only. This is an educational demo. All tips are general. Rytmo 
 
 ## Screenshots
 
-Both views show the same fictional week in the earlier dashboard layout.
+Both views show the same demo week with 130 active minutes across four days.
 
-[![Laptop overview with activity charts and streak](docs/overview-1366.png)](docs/overview-1366.png)
+**Laptop (1366 × 768)**
 
-<details>
-<summary>Phone overview at 360 pixels</summary>
+[![Laptop Overview with a 14-day activity chain, weekly goal and session timer](docs/overview-1366.png)](docs/overview-1366.png)
 
-![Phone overview with weekly progress and alerts](docs/overview-360.png)
+**Phone (360 × 800)**
 
-</details>
+[![Phone Overview with a seven-day activity chain, chart navigation arrows and weekly progress](docs/overview-360.png)](docs/overview-360.png)
 
 ## Core features
 
