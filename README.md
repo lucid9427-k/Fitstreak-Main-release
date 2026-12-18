@@ -74,14 +74,14 @@ All sessions must last 2–600 whole minutes. Above the time shown, the app asks
 | Push-ups, Pull-ups | 100 kg | 60 |
 | Squats | 300 kg | 90 |
 | Plank | 50 kg | 30 |
-| Cricket | 8 km/h | 480 |
-| Football | 12 km/h | 150 |
-| Basketball | 10 km/h | 120 |
-| Badminton | 8 km/h | 120 |
-| Tennis | 8 km/h | 180 |
+| Cricket | Time only | 480 |
+| Football | Time only | 150 |
+| Basketball | Time only | 120 |
+| Badminton | Time only | 120 |
+| Tennis | Time only | 180 |
 | Sports, Other | Time only | 240 |
 
-Enter distance in km. Swim pace uses minutes per 100 m. Walking and running use minutes per km. Other distance activities show km/h. For games use the player’s distance and time in play, excluding breaks. For lifting enter the external load for one rep or hold. Leave it blank for bodyweight exercises.
+Enter distance in km. Swim pace uses minutes per 100 m. Walking and running use minutes per km. Cycling shows km/h. For lifting enter the external load for one rep or hold. Leave it blank for bodyweight exercises.
 
 The [2024 Compendium](https://pacompendium.com/) provides examples for [walking](https://pacompendium.com/walking/), [running](https://pacompendium.com/running/), [cycling](https://pacompendium.com/bicycling/) and [swimming](https://pacompendium.com/water-activities/). Match averages vary with the sport, position and time window. See [team sports](https://pmc.ncbi.nlm.nih.gov/articles/PMC5476778/), [badminton](https://pmc.ncbi.nlm.nih.gov/articles/PMC11897274/) and [basketball](https://doi.org/10.1080/17461391.2020.1838618). The exact thresholds are Rytmo design choices.
 

@@ -8,7 +8,6 @@ export const CATEGORIES = Object.values(groups).flat();
 // Input limits for this demo, not training targets. Distances are stored in km.
 export const speedLimits = {
   Walking: 9, Running: 20, Cycling: 70, Swimming: 10,
-  Cricket: 8, Football: 12, Basketball: 10, Badminton: 8, Tennis: 8,
 };
 export const weightLimits = {
   Strength: 400, 'Weight training': 400, Squats: 300,
@@ -31,7 +30,6 @@ export function longSession({category,duration}) {
 
 export function distanceHint(category) {
   if (category === 'Swimming') return 'Enter kilometres, e.g. 0.5 for 500 metres. Exclude rest breaks.';
-  if (groups.Sports.includes(category)) return 'Enter the distance you covered during play. Count time on the field or court, excluding breaks.';
   return 'Use the minutes spent moving, excluding breaks.';
 }
 

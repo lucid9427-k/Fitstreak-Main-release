@@ -20,7 +20,7 @@ import { store } from './storage.js';
 import { Welcome, Tour } from './GettingStarted.jsx';
 import { newAwards } from './milestones.js';
 import { Achievements, MilestonePanel, Celebration } from './Achievements.jsx';
-import { hasDistance, bestPaces, hasWeight, longSession } from './pace.js';
+import { distanceActivities, hasDistance, bestPaces, hasWeight, longSession } from './pace.js';
 import { Reminders, reminderDue } from './Reminders.jsx';
 import brandMark from './rytmo.svg';
 import { Navigation } from './Navigation.jsx';
@@ -345,6 +345,9 @@ function App({ demo, log, changeMode }) {
       note: draft.note.trim(),
     };
     if (hasDistance(draft)) record.distance = Number(draft.distance);
+    // Preserve older measurements on same-sport edits without using them for pace or records.
+    else if (editing?.category === draft.category && !distanceActivities.includes(draft.category) && editing.distance != null)
+      record.distance = editing.distance;
     else delete record.distance;
     if (hasWeight(draft)) record.weight = Number(draft.weight);
     else delete record.weight;
