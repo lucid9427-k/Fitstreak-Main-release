@@ -66,8 +66,8 @@ All sessions must last 2–600 whole minutes. Above the time shown, the app asks
 | --- | --- | ---: |
 | Walking | 9 km/h | 240 |
 | Running | 20 km/h | 180 |
-| Cycling | 30 km/h | 300 |
-| Swimming | 5 km/h | 120 |
+| Cycling | 70 km/h | 300 |
+| Swimming | 10 km/h | 120 |
 | Yoga | Time only | 120 |
 | Dancing | Time only | 180 |
 | Strength, Weight training | 400 kg | 180 |

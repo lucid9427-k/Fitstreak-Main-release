@@ -7,7 +7,7 @@ export const CATEGORIES = Object.values(groups).flat();
 
 // Input limits for this demo, not training targets. Distances are stored in km.
 export const speedLimits = {
-  Walking: 9, Running: 20, Cycling: 30, Swimming: 5,
+  Walking: 9, Running: 20, Cycling: 70, Swimming: 10,
   Cricket: 8, Football: 12, Basketball: 10, Badminton: 8, Tennis: 8,
 };
 export const weightLimits = {
